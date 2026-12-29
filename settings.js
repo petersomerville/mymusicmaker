@@ -1,0 +1,20 @@
+// Start here to change the app!
+
+// How many squares go across the chart.
+const COLUMNS = 8;
+
+// How long the line spends on each column, in seconds. Smaller is faster.
+const SECONDS_PER_COLUMN = 0.25;
+
+// One row for each note, from the top of the chart to the bottom.
+// "pitch" is how fast the sound vibrates each second. Bigger is higher.
+const NOTES = [
+  { name: "High C", pitch: 523.25, color: "#ff4d8d" },
+  { name: "B",      pitch: 493.88, color: "#ff6b4a" },
+  { name: "A",      pitch: 440.0,  color: "#ffa62b" },
+  { name: "G",      pitch: 392.0,  color: "#ffe14d" },
+  { name: "F",      pitch: 349.23, color: "#6bf178" },
+  { name: "E",      pitch: 329.63, color: "#2ce6d0" },
+  { name: "D",      pitch: 293.66, color: "#4da6ff" },
+  { name: "Low C",  pitch: 261.63, color: "#b07cff" },
+];
