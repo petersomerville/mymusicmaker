@@ -18,6 +18,7 @@ Plain HTML, CSS and JavaScript, with no build step. Open `index.html` in a brows
 - `sounds.js`: makes the instruments and drums
 - `app.js`: the chart, the buttons and the moving line
 - `index.html` and `style.css`: the page and how it looks
+- `manifest.json` and the `icon` files: the icon when you add the app to your home screen
 
 ## Ideas for later
 

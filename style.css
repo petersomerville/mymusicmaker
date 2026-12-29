@@ -1,9 +1,16 @@
 * { box-sizing: border-box; }
 
+:root {
+  /* The screen height, minus the notch and the bar at the bottom of iPhones. */
+  --tall: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+}
+
 [hidden] { display: none !important; }
 
 body {
   margin: 0;
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px)
+    env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
   background: #12101f;
   color: #f5f3ff;
   font-family: ui-rounded, "Arial Rounded MT Bold", system-ui, sans-serif;
@@ -11,9 +18,9 @@ body {
 
 main {
   /* The chart is as big as it can be and still leave room for the rest. */
-  --room: calc(100vw - 20px);
-  --size: min(var(--room), 600px, max(280px, 100dvh - 408px));
-  min-height: 100dvh;
+  --room: calc(100vw - 20px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
+  --size: min(var(--room), 600px, max(280px, var(--tall) - 408px));
+  min-height: var(--tall);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -149,7 +156,7 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; border-radi
 
 /* Shorter screens: squeeze everything else so the chart stays big. */
 @media (max-height: 760px) {
-  main { --size: min(var(--room), max(280px, 100dvh - 308px)); gap: 10px; padding: 8px 10px; }
+  main { --size: min(var(--room), max(280px, var(--tall) - 308px)); gap: 10px; padding: 8px 10px; }
   h1 { font-size: 1.5rem; }
   header p { display: none; }
   .pickers { gap: 6px; }
@@ -159,7 +166,7 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; border-radi
 
 /* Small phones: hide the title, but keep it for screen readers. */
 @media (orientation: portrait) and (max-height: 600px) {
-  main { --size: min(var(--room), max(270px, 100dvh - 269px)); }
+  main { --size: min(var(--room), max(270px, var(--tall) - 269px)); }
   header { position: absolute; width: 1px; height: 1px; overflow: hidden; }
 }
 
@@ -167,7 +174,7 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; border-radi
 @media (orientation: landscape) and (max-height: 500px) {
   main {
     --room: 50vw;
-    --size: min(100dvh - 20px, 50vw);
+    --size: min(var(--tall) - 20px, 50vw);
     display: grid;
     grid-template-columns: auto minmax(0, 340px);
     grid-template-rows: auto auto auto;
