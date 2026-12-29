@@ -1,5 +1,6 @@
 // The chart, the buttons and the line that sweeps across.
 
+const chartWindow = document.getElementById("window"); // the part of the chart you can see
 const chart = document.getElementById("chart");
 const line = document.getElementById("line");
 const playButton = document.getElementById("play");
@@ -9,8 +10,14 @@ const clearButton = document.getElementById("clear");
 const squares = [];
 
 // song[row][column] is how many squares long the note starting there is.
-// 0 means no note starts there.
-const song = NOTES.map(() => Array(COLUMNS).fill(0));
+// 0 means no note starts there. There is always room for the longest song, so
+// notes in a part you remove come back if you add it again.
+const MAX_COLUMNS = PART_COLUMNS * MAX_PARTS;
+const song = NOTES.map(() => Array(MAX_COLUMNS).fill(0));
+
+let parts = 1;
+let columns = PART_COLUMNS; // how many columns the song has right now
+const partButtons = [];
 
 let noteLength = LENGTHS[0].squares;
 let beat = BEATS[0];
@@ -25,6 +32,7 @@ let nextTick = 0;      // the next half column to send to the speaker (keeps cou
 let shownStep = -1;    // the last column that lit up
 let songVolume = null; // lets Stop silence the whole song at once
 let timer = null;
+let following = true;  // whether the chart moves along with the line
 
 // Finds the column where the note covering this square starts, or -1 if empty.
 function findNote(row, column) {
@@ -41,20 +49,20 @@ function drawRow(row) {
     const on = start >= 0;
     square.setAttribute("aria-pressed", String(on));
     square.classList.toggle("joins-left", on && column > start);
-    square.classList.toggle("joins-right", on && column < start + song[row][start] - 1);
+    square.classList.toggle("joins-right", on && column < Math.min(start + song[row][start], columns) - 1);
   });
 }
 
 function buildChart() {
-  chart.style.setProperty("--columns", COLUMNS);
   chart.style.setProperty("--rows", NOTES.length);
 
   NOTES.forEach((note, row) => {
     squares[row] = [];
-    for (let column = 0; column < COLUMNS; column++) {
+    for (let column = 0; column < MAX_COLUMNS; column++) {
       const square = document.createElement("button");
       square.type = "button";
       square.className = "square";
+      if (column % PART_COLUMNS === 0) square.classList.add("part-start");
       square.style.setProperty("--color", note.color);
       square.setAttribute("aria-label", `${note.name}, column ${column + 1}`);
       square.addEventListener("click", () => tapSquare(row, column));
@@ -62,6 +70,69 @@ function buildChart() {
       squares[row][column] = square;
     }
     drawRow(row);
+  });
+}
+
+// Adds the numbered part buttons, then the buttons to add or remove a part.
+function buildParts() {
+  const picker = document.getElementById("parts");
+  const addButton = (text, label, onTap) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = text;
+    button.setAttribute("aria-label", label);
+    button.addEventListener("click", onTap);
+    picker.append(button);
+    return button;
+  };
+
+  for (let part = 0; part < MAX_PARTS; part++) {
+    partButtons.push(addButton(part + 1, `Go to part ${part + 1}`, () => {
+      following = false;
+      showPart(part, "smooth");
+    }));
+  }
+  const add = addButton("+", "Add a part", () => changeParts(parts + 1));
+  const remove = addButton("\u2212", "Remove the last part", () => changeParts(parts - 1));
+
+  function changeParts(count) {
+    const added = count > parts;
+    parts = count;
+    columns = parts * PART_COLUMNS;
+    chart.style.setProperty("--columns", columns);
+    chartWindow.style.setProperty("--parts", parts);
+    squares.forEach((rowSquares, row) => {
+      rowSquares.forEach((square, column) => { square.hidden = column >= columns; });
+      drawRow(row);
+    });
+    partButtons.forEach((button, part) => { button.hidden = part >= parts; });
+    add.disabled = parts === MAX_PARTS;
+    remove.disabled = parts === 1;
+    if (added) {
+      following = false;
+      showPart(parts - 1, "smooth");
+    }
+    markVisibleParts();
+  }
+  changeParts(1);
+}
+
+function isPartVisible(part) {
+  const width = chart.clientWidth / parts;
+  const left = part * width - chartWindow.scrollLeft;
+  // Allow a little wiggle room for rounding.
+  return left > -width / 4 && left + width < chartWindow.clientWidth + width / 4;
+}
+
+function showPart(part, behavior) {
+  if (isPartVisible(part)) return;
+  chartWindow.scrollTo({ left: (part * chart.clientWidth) / parts, behavior });
+}
+
+// Lights up the number of every part you can see.
+function markVisibleParts() {
+  partButtons.forEach((button, part) => {
+    button.setAttribute("aria-pressed", String(part < parts && isPartVisible(part)));
   });
 }
 
@@ -90,7 +161,7 @@ async function tapSquare(row, column) {
   } else {
     // Make the note shorter if it would hit another note or the end.
     length = 1;
-    while (length < noteLength && column + length < COLUMNS && !song[row][column + length]) {
+    while (length < noteLength && column + length < columns && !song[row][column + length]) {
       length++;
     }
     song[row][column] = length;
@@ -111,10 +182,12 @@ function scheduleNotes() {
     const time = startTime + nextTick * SECONDS_PER_TICK;
 
     if (nextTick % TICKS === 0) {
-      const column = (nextTick / TICKS) % COLUMNS;
+      const column = (nextTick / TICKS) % columns;
       NOTES.forEach((note, row) => {
         const length = song[row][column];
-        if (length) playNote(note.pitch, time, length * SECONDS_PER_COLUMN, songVolume);
+        if (!length) return;
+        const squaresLeft = Math.min(length, columns - column);
+        playNote(note.pitch, time, squaresLeft * SECONDS_PER_COLUMN, songVolume);
       });
     }
 
@@ -128,14 +201,20 @@ function scheduleNotes() {
 function moveLine() {
   if (!playing) return;
   const steps = Math.max(0, (audio.currentTime - startTime) / SECONDS_PER_COLUMN);
-  line.style.left = `${((steps % COLUMNS) / COLUMNS) * 100}%`;
+  line.style.left = `${((steps % columns) / columns) * 100}%`;
 
   const step = Math.floor(steps);
   if (step !== shownStep) {
     shownStep = step;
+    const playingPart = Math.floor((step % columns) / PART_COLUMNS);
+    if (following) showPart(playingPart, "instant");
+    partButtons.forEach((button, part) => {
+      button.classList.toggle("now-playing", part === playingPart);
+    });
+
     // Light up every square of the notes the line is touching.
     squares.forEach((rowSquares, row) => {
-      const touching = findNote(row, step % COLUMNS);
+      const touching = findNote(row, step % columns);
       rowSquares.forEach((square, column) => {
         square.classList.toggle("hit", touching >= 0 && findNote(row, column) === touching);
       });
@@ -146,6 +225,7 @@ function moveLine() {
 
 async function play() {
   playing = true;
+  following = true;
   playButton.textContent = "Stop";
   playButton.classList.add("playing");
   await wakeAudio();
@@ -171,6 +251,7 @@ function stop() {
   timer = null;
   line.hidden = true;
   squares.flat().forEach((square) => square.classList.remove("hit"));
+  partButtons.forEach((button) => button.classList.remove("now-playing"));
   if (songVolume) {
     songVolume.gain.setTargetAtTime(0, audio.currentTime, 0.02);
     songVolume = null;
@@ -192,7 +273,16 @@ document.addEventListener("visibilitychange", () => {
   if (document.hidden && playing) stop();
 });
 
+// Once someone touches the chart, stop moving it so they can work on that part.
+// Pressing Play again makes it follow the line again.
+["pointerdown", "wheel"].forEach((action) => {
+  chartWindow.addEventListener(action, () => { following = false; }, { passive: true });
+});
+chartWindow.addEventListener("scroll", markVisibleParts);
+window.addEventListener("resize", markVisibleParts);
+
 buildChart();
+buildParts();
 buildPicker("lengths", LENGTHS, (length) => {
   noteLength = length.squares;
 });

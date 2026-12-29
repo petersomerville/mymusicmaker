@@ -1,7 +1,10 @@
 // Start here to change the app!
 
-// How many squares go across the chart.
-const COLUMNS = 8;
+// How many squares go across each part of the song.
+const PART_COLUMNS = 8;
+
+// The most parts a song can have. 4 parts of 8 makes 32 squares.
+const MAX_PARTS = 4;
 
 // How long the line spends on each column, in seconds. Smaller is faster.
 const SECONDS_PER_COLUMN = 0.25;
