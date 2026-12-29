@@ -10,9 +10,13 @@ function wakeAudio() {
     if (navigator.audioSession) navigator.audioSession.type = "playback";
 
     audio = new (window.AudioContext || window.webkitAudioContext)();
-    // The compressor keeps lots of notes at once from sounding crackly.
+    // Squash the loud parts and turn it down a bit, so lots of notes and
+    // drums at once don't sound crackly.
     speaker = audio.createDynamicsCompressor();
-    speaker.connect(audio.destination);
+    const master = audio.createGain();
+    master.gain.value = 0.6;
+    speaker.connect(master);
+    master.connect(audio.destination);
   }
   return audio.state === "running" ? Promise.resolve() : audio.resume();
 }
