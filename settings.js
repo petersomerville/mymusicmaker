@@ -16,6 +16,14 @@ const LENGTHS = [
   { name: "Long", squares: 4 },
 ];
 
+// The instruments you can pick. "sound" matches a name in sounds.js.
+const SOUNDS = [
+  { name: "Synth", sound: "synth" },
+  { name: "Piano", sound: "piano" },
+  { name: "Guitar", sound: "guitar" },
+  { name: "Violin", sound: "violin" },
+];
+
 // One row for each note, from the top of the chart to the bottom.
 // "pitch" is how fast the sound vibrates each second. Bigger is higher.
 const NOTES = [

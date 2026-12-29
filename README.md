@@ -4,6 +4,8 @@ Make your own music on a phone or a laptop. Tap squares on the chart to add note
 
 Songs start with 8 squares. Press + to add more parts, up to 32 squares, and swipe or tap a part number to move between them.
 
+Pick a sound: synth, piano, guitar or violin.
+
 Pick Short, Medium or Long before you tap to choose how long a note lasts. Pick a drum beat to play along with your tune.
 
 Designed and built by an uncle and niece team.
@@ -12,14 +14,14 @@ Designed and built by an uncle and niece team.
 
 Plain HTML, CSS and JavaScript, with no build step. Open `index.html` in a browser to play.
 
-- `settings.js`: the notes, colors, speed, number of parts, note lengths and drum beats. **Start here to change the app.**
-- `sounds.js`: makes the notes and drums
+- `settings.js`: the notes, colors, speed, number of parts, instruments, note lengths and drum beats. **Start here to change the app.**
+- `sounds.js`: makes the instruments and drums
 - `app.js`: the chart, the buttons and the moving line
 - `index.html` and `style.css`: the page and how it looks
 
 ## Ideas for later
 
 1. Name songs and save them to a list
-2. Different instruments
+2. Use more than one instrument in a song
 3. A speed slider and making your own drum beats
 4. Share a song with a link

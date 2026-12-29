@@ -21,6 +21,7 @@ const partButtons = [];
 
 let noteLength = LENGTHS[0].squares;
 let beat = BEATS[0];
+let instrument = SOUNDS[0].sound;
 
 // The drums can play twice in every column, so the song counts in half columns.
 const TICKS = 2;
@@ -171,7 +172,7 @@ async function tapSquare(row, column) {
   await wakeAudio();
   // Let people hear the note they picked, unless the song is already playing.
   if (length && !playing) {
-    playNote(NOTES[row].pitch, audio.currentTime, length * SECONDS_PER_COLUMN, speaker);
+    playNote(NOTES[row].pitch, audio.currentTime, length * SECONDS_PER_COLUMN, speaker, instrument);
   }
 }
 
@@ -187,7 +188,7 @@ function scheduleNotes() {
         const length = song[row][column];
         if (!length) return;
         const squaresLeft = Math.min(length, columns - column);
-        playNote(note.pitch, time, squaresLeft * SECONDS_PER_COLUMN, songVolume);
+        playNote(note.pitch, time, squaresLeft * SECONDS_PER_COLUMN, songVolume, instrument);
       });
     }
 
@@ -283,6 +284,12 @@ window.addEventListener("resize", markVisibleParts);
 
 buildChart();
 buildParts();
+buildPicker("sounds", SOUNDS, async (choice) => {
+  instrument = choice.sound;
+  await wakeAudio();
+  // Play one note so people can hear what they picked.
+  if (!playing) playNote(NOTES[3].pitch, audio.currentTime, 0.5, speaker, instrument);
+});
 buildPicker("lengths", LENGTHS, (length) => {
   noteLength = length.squares;
 });

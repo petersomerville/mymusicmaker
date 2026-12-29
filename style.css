@@ -12,7 +12,7 @@ body {
 main {
   /* The chart is as big as it can be and still leave room for the rest. */
   --room: calc(100vw - 20px);
-  --size: min(var(--room), 600px, max(280px, 100dvh - 356px));
+  --size: min(var(--room), 600px, max(280px, 100dvh - 408px));
   min-height: 100dvh;
   display: flex;
   flex-direction: column;
@@ -125,6 +125,7 @@ button {
 #parts button.now-playing { box-shadow: inset 0 0 0 3px #fff; }
 #parts button:disabled { opacity: 0.35; cursor: default; }
 
+#sounds button[aria-pressed="true"] { background: #ffa62b; color: #12101f; font-weight: 700; }
 #lengths button[aria-pressed="true"] { background: #ffe14d; color: #12101f; font-weight: 700; }
 #beats button[aria-pressed="true"] { background: #2ce6d0; color: #12101f; font-weight: 700; }
 
@@ -148,12 +149,18 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; border-radi
 
 /* Shorter screens: squeeze everything else so the chart stays big. */
 @media (max-height: 760px) {
-  main { --size: min(var(--room), max(280px, 100dvh - 262px)); gap: 10px; padding: 8px 10px; }
+  main { --size: min(var(--room), max(280px, 100dvh - 308px)); gap: 10px; padding: 8px 10px; }
   h1 { font-size: 1.5rem; }
   header p { display: none; }
   .pickers { gap: 6px; }
   .picker button { min-height: 40px; }
   .controls button { min-height: 46px; }
+}
+
+/* Small phones: hide the title, but keep it for screen readers. */
+@media (orientation: portrait) and (max-height: 600px) {
+  main { --size: min(var(--room), max(270px, 100dvh - 269px)); }
+  header { position: absolute; width: 1px; height: 1px; overflow: hidden; }
 }
 
 /* A phone turned sideways: put the chart next to the buttons. */
@@ -171,7 +178,9 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; border-radi
   #window { grid-column: 1; grid-row: 1 / 4; }
   header { grid-column: 2; grid-row: 1; align-self: end; }
   .pickers { grid-column: 2; grid-row: 2; }
-  .picker button { font-size: 0.875rem; }
+  .picker { gap: 4px; }
+  .picker span { width: 48px; font-size: 0.875rem; }
+  .picker button { font-size: 0.8125rem; padding: 0 2px; min-width: 0; }
   .controls { grid-column: 2; grid-row: 3; align-self: start; justify-content: center; }
   .controls button { min-width: 0; flex: 1; }
 }

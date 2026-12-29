@@ -23,22 +23,148 @@ function wakeAudio() {
 
 // Plays one note at an exact time and holds it for "seconds".
 // "output" is where the sound is sent.
-function playNote(pitch, time, seconds, output) {
-  const end = time + seconds;
+function playNote(pitch, time, seconds, output, instrument) {
+  INSTRUMENTS[instrument](pitch, time, seconds, output);
+}
+
+const INSTRUMENTS = {
+  // The electronic sound: one simple, smooth tone.
+  synth(pitch, time, seconds, output) {
+    const end = time + seconds;
+    const volume = audio.createGain();
+    volume.gain.setValueAtTime(0.0001, time);
+    volume.gain.exponentialRampToValueAtTime(0.3, time + 0.01);
+    volume.gain.exponentialRampToValueAtTime(0.18, time + 0.12);
+    volume.gain.setValueAtTime(0.18, end - 0.02);
+    volume.gain.exponentialRampToValueAtTime(0.0001, end + 0.12);
+    volume.connect(output);
+
+    const tone = audio.createOscillator();
+    tone.type = "triangle";
+    tone.frequency.value = pitch;
+    tone.connect(volume);
+    tone.start(time);
+    tone.stop(end + 0.15);
+  },
+
+  piano(pitch, time, seconds, output) {
+    playRecording("piano", drawPiano, pitch, 0.42, time, seconds, 0.25, output);
+  },
+
+  // Guitars are lower than pianos, so this plays 8 notes (an octave) down.
+  guitar(pitch, time, seconds, output) {
+    playRecording("guitar", drawGuitar, pitch / 2, 0.5, time, seconds, 0.3, output);
+  },
+
+  // A bow makes a buzzy sound that swells up, then wobbles a little (vibrato).
+  violin(pitch, time, seconds, output) {
+    const end = time + seconds;
+    const volume = audio.createGain();
+    volume.gain.setValueAtTime(0, time);
+    volume.gain.linearRampToValueAtTime(0.17, time + 0.07);
+    volume.gain.setValueAtTime(0.17, end - 0.02);
+    volume.gain.linearRampToValueAtTime(0, end + 0.12);
+    volume.connect(output);
+
+    // The wooden body softens the buzz and makes some pitches ring out.
+    const soften = audio.createBiquadFilter();
+    soften.type = "lowpass";
+    soften.frequency.value = 3200;
+    soften.connect(volume);
+    const body = audio.createBiquadFilter();
+    body.type = "peaking";
+    body.frequency.value = 1000;
+    body.gain.value = 5;
+    body.connect(soften);
+
+    const bow = audio.createOscillator();
+    bow.type = "sawtooth";
+    bow.frequency.value = pitch;
+    bow.connect(body);
+
+    const wobble = audio.createOscillator();
+    wobble.frequency.value = 5.5;
+    const wobbleSize = audio.createGain();
+    wobbleSize.gain.setValueAtTime(0, time);
+    wobbleSize.gain.setValueAtTime(0, time + 0.15);
+    wobbleSize.gain.linearRampToValueAtTime(pitch * 0.007, time + 0.4);
+    wobble.connect(wobbleSize);
+    wobbleSize.connect(bow.frequency);
+
+    [bow, wobble].forEach((part) => {
+      part.start(time);
+      part.stop(end + 0.15);
+    });
+  },
+};
+
+// Piano and guitar notes are worked out once with math, then kept and reused.
+const recordings = {};
+function playRecording(name, draw, pitch, loudness, time, seconds, fade, output) {
+  const key = `${name} ${pitch}`;
+  if (!recordings[key]) {
+    const rate = audio.sampleRate;
+    const wave = draw(pitch, rate, rate * 2);
+    // Make every note equally loud.
+    const loudest = wave.reduce((most, value) => Math.max(most, Math.abs(value)), 0);
+    recordings[key] = audio.createBuffer(1, wave.length, rate);
+    recordings[key].copyToChannel(wave.map((value) => value / loudest), 0);
+  }
   const volume = audio.createGain();
-  volume.gain.setValueAtTime(0.0001, time);
-  volume.gain.exponentialRampToValueAtTime(0.3, time + 0.01);
-  volume.gain.exponentialRampToValueAtTime(0.18, time + 0.12);
-  volume.gain.setValueAtTime(0.18, end - 0.02);
-  volume.gain.exponentialRampToValueAtTime(0.0001, end + 0.12);
+  volume.gain.setValueAtTime(loudness, time);
+  volume.gain.setValueAtTime(loudness, time + seconds);
+  volume.gain.linearRampToValueAtTime(0, time + seconds + fade);
   volume.connect(output);
 
-  const tone = audio.createOscillator();
-  tone.type = "triangle";
-  tone.frequency.value = pitch;
-  tone.connect(volume);
-  tone.start(time);
-  tone.stop(end + 0.15);
+  const player = audio.createBufferSource();
+  player.buffer = recordings[key];
+  player.connect(volume);
+  player.start(time);
+  player.stop(time + seconds + fade);
+}
+
+// A piano note is many pure tones stacked up. The higher ones fade sooner.
+function drawPiano(pitch, rate, size) {
+  const wave = new Float32Array(size);
+  const loudness = [1, 0.5, 0.28, 0.16, 0.1, 0.06, 0.03];
+  loudness.forEach((loud, index) => {
+    const number = index + 1;
+    // Real piano strings are stiff, which makes the higher tones a bit sharp.
+    const tone = pitch * number * Math.sqrt(1 + 0.0004 * number * number);
+    for (let i = 0; i < size; i++) {
+      const t = i / rate;
+      const attack = Math.min(1, t / 0.004);
+      const fade = 0.6 * Math.exp(-t * 6 * number ** 0.7) + 0.4 * Math.exp(-t * 1.3 * number);
+      wave[i] += loud * attack * fade * Math.sin(2 * Math.PI * tone * t);
+    }
+  });
+  return wave;
+}
+
+// A plucked string starts as a random jumble that goes round and round,
+// getting smoother each time. This trick is called Karplus-Strong.
+function drawGuitar(pitch, rate, size) {
+  const wave = new Float32Array(size);
+  const delay = rate / pitch - 0.5;
+  const whole = Math.floor(delay);
+  const part = delay - whole;
+
+  let soft = 0;
+  let average = 0;
+  for (let i = 0; i < whole; i++) {
+    soft += 0.35 * (Math.random() * 2 - 1 - soft); // smaller number = softer pluck
+    wave[i] = soft;
+    average += soft / whole;
+  }
+  for (let i = 0; i < whole; i++) wave[i] -= average;
+
+  const before = (i) => (i < 0 ? 0 : wave[i]);
+  for (let i = whole; i < size; i++) {
+    const now = before(i - whole) * (1 - part) + before(i - whole - 1) * part;
+    const last = before(i - whole - 1) * (1 - part) + before(i - whole - 2) * part;
+    wave[i] = 0.996 * 0.5 * (now + last);
+  }
+  return wave;
 }
 
 // A volume that starts loud and fades away quickly, like a drum hit.
