@@ -6,7 +6,7 @@ Songs start with 8 squares. Press + to add more parts, up to 32 squares, and swi
 
 Tap Songs to name your tune, save it, and open it again later. Songs are saved only on the phone or computer you made them on.
 
-Pick a sound: synth, piano, guitar or violin.
+Pick a sound (synth, piano, guitar or violin) before you add a note. Each note keeps its own instrument, so you can mix them in one song.
 
 Pick Short, Medium or Long before you tap to choose how long a note lasts. Pick a drum beat to play along with your tune.
 
@@ -25,6 +25,5 @@ Plain HTML, CSS and JavaScript, with no build step. Open `index.html` in a brows
 
 ## Ideas for later
 
-1. Use more than one instrument in a song
-2. A speed slider and making your own drum beats
-3. Share a song with a link
+1. A speed slider and making your own drum beats
+2. Share a song with a link

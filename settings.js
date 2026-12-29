@@ -16,12 +16,13 @@ const LENGTHS = [
   { name: "Long", squares: 4 },
 ];
 
-// The instruments you can pick. "sound" matches a name in sounds.js.
+// The instruments you can pick. "sound" matches a name in sounds.js, and
+// "icon" is the little picture shown on the notes.
 const SOUNDS = [
-  { name: "Synth", sound: "synth" },
-  { name: "Piano", sound: "piano" },
-  { name: "Guitar", sound: "guitar" },
-  { name: "Violin", sound: "violin" },
+  { name: "Synth", sound: "synth", icon: "⚡" },
+  { name: "Piano", sound: "piano", icon: "🎹" },
+  { name: "Guitar", sound: "guitar", icon: "🎸" },
+  { name: "Violin", sound: "violin", icon: "🎻" },
 ];
 
 // One row for each note, from the top of the chart to the bottom.
@@ -55,6 +56,15 @@ const BEATS = [
       kick: "x..x......x..x..",
       clap: "....x.......x...",
       hat:  "x.xxx.x.x.x.x.xx",
+    },
+  },
+  {
+    name: "Dance",
+    drums: {
+      kick:    "x...x...x...x...",
+      clap:    "....x.......x...",
+      hat:     "x..xx..xx..xx..x",
+      openHat: "..x...x...x...x.",
     },
   },
 ];

@@ -15,6 +15,9 @@ const squares = [];
 const MAX_COLUMNS = PART_COLUMNS * MAX_PARTS;
 const song = NOTES.map(() => Array(MAX_COLUMNS).fill(0));
 
+// noteSounds[row][column] is the instrument for the note starting there.
+const noteSounds = NOTES.map(() => Array(MAX_COLUMNS).fill(SOUNDS[0].sound));
+
 let parts = 1;
 let columns = PART_COLUMNS; // how many columns the song has right now
 const partButtons = [];
@@ -23,7 +26,7 @@ let removePartButton;
 
 let noteLength = LENGTHS[0].squares;
 let beat = BEATS[0];
-let instrument = SOUNDS[0].sound;
+let instrument = SOUNDS[0].sound; // the instrument for the next note you add
 
 // The drums can play twice in every column, so the song counts in half columns.
 const TICKS = 2;
@@ -53,6 +56,12 @@ function drawRow(row) {
     square.setAttribute("aria-pressed", String(on));
     square.classList.toggle("joins-left", on && column > start);
     square.classList.toggle("joins-right", on && column < Math.min(start + song[row][start], columns) - 1);
+
+    // Show the instrument on the first square of the note.
+    const sound = on && SOUNDS.find((choice) => choice.sound === noteSounds[row][start]);
+    square.dataset.icon = on && column === start ? sound.icon : "";
+    if (on) square.setAttribute("aria-description", sound.name);
+    else square.removeAttribute("aria-description");
   });
 }
 
@@ -175,6 +184,7 @@ async function tapSquare(row, column) {
       length++;
     }
     song[row][column] = length;
+    noteSounds[row][column] = instrument;
   }
   drawRow(row);
 
@@ -197,7 +207,7 @@ function scheduleNotes() {
         const length = song[row][column];
         if (!length) return;
         const squaresLeft = Math.min(length, columns - column);
-        playNote(note.pitch, time, squaresLeft * SECONDS_PER_COLUMN, songVolume, instrument);
+        playNote(note.pitch, time, squaresLeft * SECONDS_PER_COLUMN, songVolume, noteSounds[row][column]);
       });
     }
 

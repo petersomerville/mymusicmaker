@@ -222,4 +222,8 @@ const DRUMS = {
   hat(time, output) {
     playHiss("highpass", 7000, 0.15, time, 0.05, output);
   },
+  // Like the hat, but it rings longer: "tsss" instead of "ts".
+  openHat(time, output) {
+    playHiss("highpass", 6500, 0.2, time, 0.2, output);
+  },
 };

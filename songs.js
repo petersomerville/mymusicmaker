@@ -31,31 +31,41 @@ function writeSaved(key, value) {
 
 function readSongs() {
   const songs = readSaved(SONGS_KEY, []);
-  return Array.isArray(songs) ? songs.filter((saved) => saved && saved.name) : [];
+  return Array.isArray(songs) ? songs.filter((saved) => saved && saved.name && Array.isArray(saved.notes)) : [];
 }
 
 // Turns the chart into something we can save. Each note is
-// [note name, column, how many squares long].
+// [note name, column, how many squares long, instrument].
 function packSong(name) {
   const notes = [];
   song.forEach((lengths, row) => {
     lengths.forEach((length, column) => {
-      if (length && column < columns) notes.push([NOTES[row].name, column, length]);
+      if (length && column < columns) {
+        notes.push([NOTES[row].name, column, length, noteSounds[row][column]]);
+      }
     });
   });
   return { name, parts, sound: instrument, beat: beat.name, notes };
+}
+
+function findSound(name) {
+  return SOUNDS.find((choice) => choice.sound === name) || SOUNDS[0];
 }
 
 // Puts a saved song back on the chart. Skips anything that doesn't fit.
 function unpackSong(saved) {
   stop();
   song.forEach((lengths) => lengths.fill(0));
-  for (const [noteName, column, length] of Array.isArray(saved.notes) ? saved.notes : []) {
+  for (const [noteName, column, length, noteSound] of Array.isArray(saved.notes) ? saved.notes : []) {
     const row = NOTES.findIndex((note) => note.name === noteName);
-    if (row >= 0 && column >= 0 && column < MAX_COLUMNS && length > 0) song[row][column] = length;
+    if (row >= 0 && column >= 0 && column < MAX_COLUMNS && length > 0) {
+      song[row][column] = length;
+      // Older songs had one instrument for every note, saved in "sound".
+      noteSounds[row][column] = findSound(noteSound || saved.sound).sound;
+    }
   }
 
-  const sound = SOUNDS.find((choice) => choice.sound === saved.sound) || SOUNDS[0];
+  const sound = findSound(saved.sound);
   instrument = sound.sound;
   showSound(sound);
   beat = BEATS.find((choice) => choice.name === saved.beat) || BEATS[0];
@@ -66,12 +76,18 @@ function unpackSong(saved) {
   openName = saved.name || "";
 }
 
+// Everything you can hear in a song, for checking if two songs are the same.
+function describeSong(saved) {
+  const notes = saved.notes.map(([note, column, length, sound]) => [note, column, length, sound || saved.sound]);
+  return JSON.stringify([saved.parts, saved.beat, notes]);
+}
+
 // True if there are notes on the chart that would be lost.
 function hasUnsavedNotes() {
   const now = packSong(openName);
   if (!now.notes.length) return false;
   const saved = readSongs().find((other) => other.name === openName);
-  return JSON.stringify(saved) !== JSON.stringify(now);
+  return !saved || describeSong(saved) !== describeSong(now);
 }
 
 // For taps that can't be undone: the first tap asks, the second tap does it.
