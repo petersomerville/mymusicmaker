@@ -45,7 +45,7 @@ function packSong(name) {
       }
     });
   });
-  return { name, parts, sound: instrument, beat: beat.name, notes };
+  return { name, parts, sound: instrument, beat: beat.name, speed, myBeat: { ...myBeat.drums }, notes };
 }
 
 function findSound(name) {
@@ -68,8 +68,10 @@ function unpackSong(saved) {
   const sound = findSound(saved.sound);
   instrument = sound.sound;
   showSound(sound);
-  beat = BEATS.find((choice) => choice.name === saved.beat) || BEATS[0];
+  loadMyBeat(saved.myBeat);
+  beat = ALL_BEATS.find((choice) => choice.name === saved.beat) || BEATS[0];
   showBeat(beat);
+  changeSpeed(saved.speed); // older songs don't have a speed, so they play at the normal one
 
   changeParts(Math.min(MAX_PARTS, Math.max(1, Math.floor(saved.parts) || 1)));
   chartWindow.scrollLeft = 0;
@@ -79,13 +81,17 @@ function unpackSong(saved) {
 // Everything you can hear in a song, for checking if two songs are the same.
 function describeSong(saved) {
   const notes = saved.notes.map(([note, column, length, sound]) => [note, column, length, sound || saved.sound]);
-  return JSON.stringify([saved.parts, saved.beat, notes]);
+  const drums = DRUM_ROWS.map(({ drum }) => {
+    const pattern = saved.beat === myBeat.name && saved.myBeat?.[drum];
+    return pattern && pattern.includes("x") ? pattern : "";
+  });
+  return JSON.stringify([saved.parts, saved.beat, saved.speed || SPEED.normal, drums, notes]);
 }
 
-// True if there are notes on the chart that would be lost.
+// True if there are notes, or a beat you made, that would be lost.
 function hasUnsavedNotes() {
   const now = packSong(openName);
-  if (!now.notes.length) return false;
+  if (!now.notes.length && (beat !== myBeat || isMyBeatEmpty())) return false;
   const saved = readSongs().find((other) => other.name === openName);
   return !saved || describeSong(saved) !== describeSong(now);
 }
@@ -190,7 +196,9 @@ document.getElementById("song-form").addEventListener("submit", (event) => {
 clearButton.addEventListener("click", () => { openName = ""; });
 
 // Remember the chart after every tap, so a refresh doesn't lose it.
-document.addEventListener("click", () => writeSaved(DRAFT_KEY, packSong(openName)));
+["click", "change"].forEach((action) => {
+  document.addEventListener(action, () => writeSaved(DRAFT_KEY, packSong(openName)));
+});
 
 const draft = readSaved(DRAFT_KEY, null);
 if (draft) unpackSong(draft);

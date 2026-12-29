@@ -4,6 +4,8 @@ const chartWindow = document.getElementById("window"); // the part of the chart 
 const chart = document.getElementById("chart");
 const line = document.getElementById("line");
 const playButton = document.getElementById("play");
+const playButtons = [playButton, document.getElementById("beat-play")];
+const speedSlider = document.getElementById("speed");
 const clearButton = document.getElementById("clear");
 
 // squares[row][column] is the button on the page.
@@ -26,11 +28,15 @@ let removePartButton;
 
 let noteLength = LENGTHS[0].squares;
 let beat = BEATS[0];
+const myBeat = { name: "Mine", drums: {} }; // the beat you make yourself
+const ALL_BEATS = [...BEATS, myBeat];
 let instrument = SOUNDS[0].sound; // the instrument for the next note you add
 
 // The drums can play twice in every column, so the song counts in half columns.
 const TICKS = 2;
-const SECONDS_PER_TICK = SECONDS_PER_COLUMN / TICKS;
+
+let speed = SPEED.normal;
+let secondsPerColumn = 60 / speed / 2;
 
 let playing = false;
 let startTime = 0;     // when the line set off
@@ -191,15 +197,16 @@ async function tapSquare(row, column) {
   await wakeAudio();
   // Let people hear the note they picked, unless the song is already playing.
   if (length && !playing) {
-    playNote(NOTES[row].pitch, audio.currentTime, length * SECONDS_PER_COLUMN, speaker, instrument);
+    playNote(NOTES[row].pitch, audio.currentTime, length * secondsPerColumn, speaker, instrument);
   }
 }
 
 // Timers in a browser are a little wobbly, so we look slightly ahead and
 // give the speaker the exact time for each note. That keeps the beat steady.
 function scheduleNotes() {
-  while (startTime + nextTick * SECONDS_PER_TICK < audio.currentTime + 0.12) {
-    const time = startTime + nextTick * SECONDS_PER_TICK;
+  const secondsPerTick = secondsPerColumn / TICKS;
+  while (startTime + nextTick * secondsPerTick < audio.currentTime + 0.12) {
+    const time = startTime + nextTick * secondsPerTick;
 
     if (nextTick % TICKS === 0) {
       const column = (nextTick / TICKS) % columns;
@@ -207,7 +214,7 @@ function scheduleNotes() {
         const length = song[row][column];
         if (!length) return;
         const squaresLeft = Math.min(length, columns - column);
-        playNote(note.pitch, time, squaresLeft * SECONDS_PER_COLUMN, songVolume, noteSounds[row][column]);
+        playNote(note.pitch, time, squaresLeft * secondsPerColumn, songVolume, noteSounds[row][column]);
       });
     }
 
@@ -218,14 +225,28 @@ function scheduleNotes() {
   }
 }
 
+function changeSpeed(newSpeed) {
+  speed = Math.min(SPEED.fastest, Math.max(SPEED.slowest, Number(newSpeed) || SPEED.normal));
+  const newSeconds = 60 / speed / 2;
+  if (playing && audio) {
+    // Keep the line in the same place, and only change how fast it moves.
+    const steps = (audio.currentTime - startTime) / secondsPerColumn;
+    startTime = audio.currentTime - steps * newSeconds;
+  }
+  secondsPerColumn = newSeconds;
+  speedSlider.value = speed;
+  speedSlider.setAttribute("aria-valuetext", `${speed} beats per minute`);
+}
+
 function moveLine() {
   if (!playing) return;
-  const steps = Math.max(0, (audio.currentTime - startTime) / SECONDS_PER_COLUMN);
+  const steps = Math.max(0, (audio.currentTime - startTime) / secondsPerColumn);
   line.style.left = `${((steps % columns) / columns) * 100}%`;
 
   const step = Math.floor(steps);
   if (step !== shownStep) {
     shownStep = step;
+    markBeatColumn(step % PART_COLUMNS);
     const playingPart = Math.floor((step % columns) / PART_COLUMNS);
     if (following) showPart(playingPart, "instant");
     partButtons.forEach((button, part) => {
@@ -243,11 +264,18 @@ function moveLine() {
   requestAnimationFrame(moveLine);
 }
 
+// Makes the Play buttons say Play or Stop.
+function showPlaying() {
+  playButtons.forEach((button) => {
+    button.textContent = playing ? "Stop" : "Play";
+    button.classList.toggle("playing", playing);
+  });
+}
+
 async function play() {
   playing = true;
   following = true;
-  playButton.textContent = "Stop";
-  playButton.classList.add("playing");
+  showPlaying();
   await wakeAudio();
   // Stop may have been tapped, or Play tapped again, while sound was waking up.
   if (!playing || timer) return;
@@ -265,8 +293,8 @@ async function play() {
 
 function stop() {
   playing = false;
-  playButton.textContent = "Play";
-  playButton.classList.remove("playing");
+  showPlaying();
+  markBeatColumn(-1);
   clearInterval(timer);
   timer = null;
   line.hidden = true;
@@ -278,7 +306,14 @@ function stop() {
   }
 }
 
-playButton.addEventListener("click", () => (playing ? stop() : play()));
+playButtons.forEach((button) => {
+  button.addEventListener("click", () => (playing ? stop() : play()));
+});
+
+speedSlider.min = SPEED.slowest;
+speedSlider.max = SPEED.fastest;
+speedSlider.addEventListener("input", () => changeSpeed(speedSlider.value));
+changeSpeed(SPEED.normal);
 
 clearButton.addEventListener("click", () => {
   stop();
@@ -312,8 +347,12 @@ const showSound = buildPicker("sounds", SOUNDS, async (choice) => {
 buildPicker("lengths", LENGTHS, (length) => {
   noteLength = length.squares;
 });
-const showBeat = buildPicker("beats", BEATS, (choice) => {
+const showBeat = buildPicker("beats", ALL_BEATS, (choice) => {
   beat = choice;
+  if (choice === myBeat) {
+    openBeatBox();
+    return;
+  }
   // Start playing right away so people can hear the beat they picked.
   if (choice !== BEATS[0] && !playing) play();
 });

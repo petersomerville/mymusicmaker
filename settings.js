@@ -6,8 +6,8 @@ const PART_COLUMNS = 8;
 // The most parts a song can have. 4 parts of 8 makes 32 squares.
 const MAX_PARTS = 4;
 
-// How long the line spends on each column, in seconds. Smaller is faster.
-const SECONDS_PER_COLUMN = 0.25;
+// The speed slider, in beats per minute. The line crosses 2 squares each beat.
+const SPEED = { slowest: 60, fastest: 200, normal: 120 };
 
 // How long a note can last, counted in squares.
 const LENGTHS = [
@@ -67,4 +67,13 @@ const BEATS = [
       openHat: "..x...x...x...x.",
     },
   },
+];
+
+// The drums you can use in your own beat. "drum" matches a name in sounds.js.
+const DRUM_ROWS = [
+  { name: "Cymbal", drum: "openHat", color: "#ffe14d" },
+  { name: "Hat",    drum: "hat",     color: "#6bf178" },
+  { name: "Clap",   drum: "clap",    color: "#2ce6d0" },
+  { name: "Snare",  drum: "snare",   color: "#4da6ff" },
+  { name: "Kick",   drum: "kick",    color: "#ff4d8d" },
 ];

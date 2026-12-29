@@ -8,7 +8,7 @@ Tap Songs to name your tune, save it, and open it again later. Songs are saved o
 
 Pick a sound (synth, piano, guitar or violin) before you add a note. Each note keeps its own instrument, so you can mix them in one song.
 
-Pick Short, Medium or Long before you tap to choose how long a note lasts. Pick a drum beat to play along with your tune.
+Pick Short, Medium or Long before you tap to choose how long a note lasts. Pick a drum beat to play along with your tune, or pick Mine to make your own. The Speed slider goes from slow (turtle) to fast (rabbit).
 
 Designed and built by an uncle and niece team.
 
@@ -19,11 +19,11 @@ Plain HTML, CSS and JavaScript, with no build step. Open `index.html` in a brows
 - `settings.js`: the notes, colors, speed, number of parts, instruments, note lengths and drum beats. **Start here to change the app.**
 - `sounds.js`: makes the instruments and drums
 - `app.js`: the chart, the buttons and the moving line
+- `beat.js`: the beat maker
 - `songs.js`: saves songs and opens them again
 - `index.html` and `style.css`: the page and how it looks
 - `manifest.json` and the `icon` files: the icon when you add the app to your home screen
 
 ## Ideas for later
 
-1. A speed slider and making your own drum beats
-2. Share a song with a link
+1. Share a song with a link

@@ -33,6 +33,12 @@
       <div class="picker" id="sounds" role="group" aria-label="Instrument"><span>Sound</span></div>
       <div class="picker" id="lengths" role="group" aria-label="Note length"><span>Notes</span></div>
       <div class="picker" id="beats" role="group" aria-label="Drum beat"><span>Drums</span></div>
+      <div class="picker" id="speed-row">
+        <span>Speed</span>
+        <i aria-hidden="true">🐢</i>
+        <input id="speed" type="range" step="5" aria-label="Speed">
+        <i aria-hidden="true">🐇</i>
+      </div>
     </div>
 
     <div class="controls">
@@ -43,8 +49,8 @@
   </main>
 
   <!-- Opens when you tap Songs. songs.js fills in the list. -->
-  <dialog id="song-box" aria-labelledby="song-title">
-    <div class="song-top">
+  <dialog id="song-box" class="box" aria-labelledby="song-title">
+    <div class="box-top">
       <h2 id="song-title">My songs</h2>
       <button id="song-close" type="button">Done</button>
     </div>
@@ -56,9 +62,24 @@
     <ul id="song-list"></ul>
   </dialog>
 
+  <!-- Opens when you tap Mine. beat.js fills in the squares. -->
+  <dialog id="beat-box" class="box" aria-labelledby="beat-title">
+    <div class="box-top">
+      <h2 id="beat-title">My beat</h2>
+      <button id="beat-close" type="button">Done</button>
+    </div>
+    <p>Tap squares to add drums. The beat repeats in every part of your song.</p>
+    <div id="beat-chart" role="group" aria-label="Drum chart"></div>
+    <div class="beat-buttons">
+      <button id="beat-play" type="button">Play</button>
+      <button id="beat-clear" type="button">Clear beat</button>
+    </div>
+  </dialog>
+
   <script src="settings.js"></script>
   <script src="sounds.js"></script>
   <script src="app.js"></script>
+  <script src="beat.js"></script>
   <script src="songs.js"></script>
 </body>
 </html>

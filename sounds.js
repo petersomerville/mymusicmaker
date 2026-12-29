@@ -104,7 +104,7 @@ function playRecording(name, draw, pitch, loudness, time, seconds, fade, output)
   const key = `${name} ${pitch}`;
   if (!recordings[key]) {
     const rate = audio.sampleRate;
-    const wave = draw(pitch, rate, rate * 2);
+    const wave = draw(pitch, rate, Math.ceil(rate * 2.5));
     // Make every note equally loud.
     const loudest = wave.reduce((most, value) => Math.max(most, Math.abs(value)), 0);
     recordings[key] = audio.createBuffer(1, wave.length, rate);
