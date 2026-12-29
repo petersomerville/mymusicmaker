@@ -6,6 +6,13 @@ const COLUMNS = 8;
 // How long the line spends on each column, in seconds. Smaller is faster.
 const SECONDS_PER_COLUMN = 0.25;
 
+// How long a note can last, counted in squares.
+const LENGTHS = [
+  { name: "Short", squares: 1 },
+  { name: "Medium", squares: 2 },
+  { name: "Long", squares: 4 },
+];
+
 // One row for each note, from the top of the chart to the bottom.
 // "pitch" is how fast the sound vibrates each second. Bigger is higher.
 const NOTES = [
@@ -17,4 +24,26 @@ const NOTES = [
   { name: "E",      pitch: 329.63, color: "#2ce6d0" },
   { name: "D",      pitch: 293.66, color: "#4da6ff" },
   { name: "Low C",  pitch: 261.63, color: "#b07cff" },
+];
+
+// Drum beats. Each "x" is a hit and each "." is a rest.
+// There are 16 spots, so every column on the chart gets two of them.
+const BEATS = [
+  { name: "None", drums: {} },
+  {
+    name: "Pop",
+    drums: {
+      kick:  "x.......x.x.....",
+      snare: "....x.......x...",
+      hat:   "x.x.x.x.x.x.x.x.",
+    },
+  },
+  {
+    name: "Hip-hop",
+    drums: {
+      kick: "x..x......x..x..",
+      clap: "....x.......x...",
+      hat:  "x.xxx.x.x.x.x.xx",
+    },
+  },
 ];

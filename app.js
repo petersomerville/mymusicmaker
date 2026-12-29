@@ -5,22 +5,44 @@ const line = document.getElementById("line");
 const playButton = document.getElementById("play");
 const clearButton = document.getElementById("clear");
 
-// squares[row][column] is the button on the page. It is "on" when pressed.
+// squares[row][column] is the button on the page.
 const squares = [];
+
+// song[row][column] is how many squares long the note starting there is.
+// 0 means no note starts there.
+const song = NOTES.map(() => Array(COLUMNS).fill(0));
+
+let noteLength = LENGTHS[0].squares;
+let beat = BEATS[0];
+
+// The drums can play twice in every column, so the song counts in half columns.
+const TICKS = 2;
+const SECONDS_PER_TICK = SECONDS_PER_COLUMN / TICKS;
 
 let playing = false;
 let startTime = 0;     // when the line set off
-let nextStep = 0;      // the next column to send to the speaker (keeps counting up)
+let nextTick = 0;      // the next half column to send to the speaker (keeps counting up)
 let shownStep = -1;    // the last column that lit up
 let songVolume = null; // lets Stop silence the whole song at once
 let timer = null;
 
-function isOn(square) {
-  return square.getAttribute("aria-pressed") === "true";
+// Finds the column where the note covering this square starts, or -1 if empty.
+function findNote(row, column) {
+  for (let start = column; start >= 0; start--) {
+    if (song[row][start] > 0) return start + song[row][start] > column ? start : -1;
+  }
+  return -1;
 }
 
-function setOn(square, on) {
-  square.setAttribute("aria-pressed", String(on));
+// Makes one row of squares match the song.
+function drawRow(row) {
+  squares[row].forEach((square, column) => {
+    const start = findNote(row, column);
+    const on = start >= 0;
+    square.setAttribute("aria-pressed", String(on));
+    square.classList.toggle("joins-left", on && column > start);
+    square.classList.toggle("joins-right", on && column < start + song[row][start] - 1);
+  });
 }
 
 function buildChart() {
@@ -35,32 +57,71 @@ function buildChart() {
       square.className = "square";
       square.style.setProperty("--color", note.color);
       square.setAttribute("aria-label", `${note.name}, column ${column + 1}`);
-      setOn(square, false);
-      square.addEventListener("click", () => tapSquare(square, note));
+      square.addEventListener("click", () => tapSquare(row, column));
       chart.append(square);
       squares[row][column] = square;
     }
+    drawRow(row);
   });
 }
 
-async function tapSquare(square, note) {
-  const on = !isOn(square);
-  setOn(square, on);
+// Adds a row of choices where one is always picked.
+function buildPicker(id, choices, onPick) {
+  const picker = document.getElementById(id);
+  const buttons = choices.map((choice, index) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = choice.name;
+    button.setAttribute("aria-pressed", String(index === 0));
+    button.addEventListener("click", () => {
+      buttons.forEach((other) => other.setAttribute("aria-pressed", String(other === button)));
+      onPick(choice);
+    });
+    picker.append(button);
+    return button;
+  });
+}
+
+async function tapSquare(row, column) {
+  const start = findNote(row, column);
+  let length = 0;
+  if (start >= 0) {
+    song[row][start] = 0; // tapping any part of a note removes it
+  } else {
+    // Make the note shorter if it would hit another note or the end.
+    length = 1;
+    while (length < noteLength && column + length < COLUMNS && !song[row][column + length]) {
+      length++;
+    }
+    song[row][column] = length;
+  }
+  drawRow(row);
+
   await wakeAudio();
   // Let people hear the note they picked, unless the song is already playing.
-  if (on && !playing) playNote(note.pitch, audio.currentTime, speaker);
+  if (length && !playing) {
+    playNote(NOTES[row].pitch, audio.currentTime, length * SECONDS_PER_COLUMN, speaker);
+  }
 }
 
 // Timers in a browser are a little wobbly, so we look slightly ahead and
 // give the speaker the exact time for each note. That keeps the beat steady.
 function scheduleNotes() {
-  while (startTime + nextStep * SECONDS_PER_COLUMN < audio.currentTime + 0.12) {
-    const time = startTime + nextStep * SECONDS_PER_COLUMN;
-    const column = nextStep % COLUMNS;
-    NOTES.forEach((note, row) => {
-      if (isOn(squares[row][column])) playNote(note.pitch, time, songVolume);
-    });
-    nextStep++;
+  while (startTime + nextTick * SECONDS_PER_TICK < audio.currentTime + 0.12) {
+    const time = startTime + nextTick * SECONDS_PER_TICK;
+
+    if (nextTick % TICKS === 0) {
+      const column = (nextTick / TICKS) % COLUMNS;
+      NOTES.forEach((note, row) => {
+        const length = song[row][column];
+        if (length) playNote(note.pitch, time, length * SECONDS_PER_COLUMN, songVolume);
+      });
+    }
+
+    for (const [drum, pattern] of Object.entries(beat.drums)) {
+      if (pattern[nextTick % pattern.length] === "x") DRUMS[drum](time, songVolume);
+    }
+    nextTick++;
   }
 }
 
@@ -72,9 +133,11 @@ function moveLine() {
   const step = Math.floor(steps);
   if (step !== shownStep) {
     shownStep = step;
-    squares.forEach((row) => {
-      row.forEach((square, column) => {
-        square.classList.toggle("hit", column === step % COLUMNS && isOn(square));
+    // Light up every square of the notes the line is touching.
+    squares.forEach((rowSquares, row) => {
+      const touching = findNote(row, step % COLUMNS);
+      rowSquares.forEach((square, column) => {
+        square.classList.toggle("hit", touching >= 0 && findNote(row, column) === touching);
       });
     });
   }
@@ -92,7 +155,7 @@ async function play() {
   songVolume = audio.createGain();
   songVolume.connect(speaker);
   startTime = audio.currentTime + 0.05;
-  nextStep = 0;
+  nextTick = 0;
   shownStep = -1;
   line.hidden = false;
   scheduleNotes();
@@ -118,7 +181,10 @@ playButton.addEventListener("click", () => (playing ? stop() : play()));
 
 clearButton.addEventListener("click", () => {
   stop();
-  squares.flat().forEach((square) => setOn(square, false));
+  song.forEach((notes, row) => {
+    notes.fill(0);
+    drawRow(row);
+  });
 });
 
 // Stop when someone switches apps or tabs.
@@ -127,3 +193,11 @@ document.addEventListener("visibilitychange", () => {
 });
 
 buildChart();
+buildPicker("lengths", LENGTHS, (length) => {
+  noteLength = length.squares;
+});
+buildPicker("beats", BEATS, (choice) => {
+  beat = choice;
+  // Start playing right away so people can hear the beat they picked.
+  if (choice !== BEATS[0] && !playing) play();
+});
