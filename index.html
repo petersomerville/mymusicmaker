@@ -37,12 +37,28 @@
 
     <div class="controls">
       <button id="play" type="button">Play</button>
+      <button id="songs" type="button">Songs</button>
       <button id="clear" type="button">Clear</button>
     </div>
   </main>
 
+  <!-- Opens when you tap Songs. songs.js fills in the list. -->
+  <dialog id="song-box" aria-labelledby="song-title">
+    <div class="song-top">
+      <h2 id="song-title">My songs</h2>
+      <button id="song-close" type="button">Done</button>
+    </div>
+    <form id="song-form">
+      <input id="song-name" type="text" maxlength="30" placeholder="Name your song" aria-label="Song name" autocomplete="off">
+      <button id="song-save" type="submit">Save</button>
+    </form>
+    <p id="song-message" role="status"></p>
+    <ul id="song-list"></ul>
+  </dialog>
+
   <script src="settings.js"></script>
   <script src="sounds.js"></script>
   <script src="app.js"></script>
+  <script src="songs.js"></script>
 </body>
 </html>

@@ -18,6 +18,8 @@ const song = NOTES.map(() => Array(MAX_COLUMNS).fill(0));
 let parts = 1;
 let columns = PART_COLUMNS; // how many columns the song has right now
 const partButtons = [];
+let addPartButton;
+let removePartButton;
 
 let noteLength = LENGTHS[0].squares;
 let beat = BEATS[0];
@@ -93,29 +95,29 @@ function buildParts() {
       showPart(part, "smooth");
     }));
   }
-  const add = addButton("+", "Add a part", () => changeParts(parts + 1));
-  const remove = addButton("\u2212", "Remove the last part", () => changeParts(parts - 1));
-
-  function changeParts(count) {
-    const added = count > parts;
-    parts = count;
-    columns = parts * PART_COLUMNS;
-    chart.style.setProperty("--columns", columns);
-    chartWindow.style.setProperty("--parts", parts);
-    squares.forEach((rowSquares, row) => {
-      rowSquares.forEach((square, column) => { square.hidden = column >= columns; });
-      drawRow(row);
-    });
-    partButtons.forEach((button, part) => { button.hidden = part >= parts; });
-    add.disabled = parts === MAX_PARTS;
-    remove.disabled = parts === 1;
-    if (added) {
-      following = false;
-      showPart(parts - 1, "smooth");
-    }
-    markVisibleParts();
-  }
+  addPartButton = addButton("+", "Add a part", () => {
+    changeParts(parts + 1);
+    following = false;
+    showPart(parts - 1, "smooth");
+  });
+  removePartButton = addButton("\u2212", "Remove the last part", () => changeParts(parts - 1));
   changeParts(1);
+}
+
+// Sets how many parts the song has, and redraws the chart to match.
+function changeParts(count) {
+  parts = count;
+  columns = parts * PART_COLUMNS;
+  chart.style.setProperty("--columns", columns);
+  chartWindow.style.setProperty("--parts", parts);
+  squares.forEach((rowSquares, row) => {
+    rowSquares.forEach((square, column) => { square.hidden = column >= columns; });
+    drawRow(row);
+  });
+  partButtons.forEach((button, part) => { button.hidden = part >= parts; });
+  addPartButton.disabled = parts === MAX_PARTS;
+  removePartButton.disabled = parts === 1;
+  markVisibleParts();
 }
 
 function isPartVisible(part) {
@@ -138,20 +140,27 @@ function markVisibleParts() {
 }
 
 // Adds a row of choices where one is always picked.
+// Gives back a function that shows a different choice as picked.
 function buildPicker(id, choices, onPick) {
   const picker = document.getElementById(id);
-  const buttons = choices.map((choice, index) => {
+  const show = (picked) => {
+    buttons.forEach((button, index) => {
+      button.setAttribute("aria-pressed", String(choices[index] === picked));
+    });
+  };
+  const buttons = choices.map((choice) => {
     const button = document.createElement("button");
     button.type = "button";
     button.textContent = choice.name;
-    button.setAttribute("aria-pressed", String(index === 0));
     button.addEventListener("click", () => {
-      buttons.forEach((other) => other.setAttribute("aria-pressed", String(other === button)));
+      show(choice);
       onPick(choice);
     });
     picker.append(button);
     return button;
   });
+  show(choices[0]);
+  return show;
 }
 
 async function tapSquare(row, column) {
@@ -284,7 +293,7 @@ window.addEventListener("resize", markVisibleParts);
 
 buildChart();
 buildParts();
-buildPicker("sounds", SOUNDS, async (choice) => {
+const showSound = buildPicker("sounds", SOUNDS, async (choice) => {
   instrument = choice.sound;
   await wakeAudio();
   // Play one note so people can hear what they picked.
@@ -293,7 +302,7 @@ buildPicker("sounds", SOUNDS, async (choice) => {
 buildPicker("lengths", LENGTHS, (length) => {
   noteLength = length.squares;
 });
-buildPicker("beats", BEATS, (choice) => {
+const showBeat = buildPicker("beats", BEATS, (choice) => {
   beat = choice;
   // Start playing right away so people can hear the beat they picked.
   if (choice !== BEATS[0] && !playing) play();
