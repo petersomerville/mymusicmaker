@@ -75,6 +75,9 @@ function unpackSong(saved) {
 
   changeParts(Math.min(MAX_PARTS, Math.max(1, Math.floor(saved.parts) || 1)));
   chartWindow.scrollLeft = 0;
+  chosenPart = 0;
+  gliding = false;
+  markVisibleParts();
   openName = saved.name || "";
 }
 

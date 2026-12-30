@@ -26,7 +26,10 @@ let columns = PART_COLUMNS; // how many columns the song has right now
 const partButtons = [];
 const partNumbers = document.createElement("div"); // the strip of part numbers
 let shownPart = -1;     // the number the strip last moved to
+let chosenPart = 0;     // the part you last tapped
+let gliding = false;    // true while the chart slides over to the chosen part
 let addPartButton;
+let copyPartButton;
 let removePartButton;
 
 let noteLength = LENGTHS[0].squares;
@@ -112,17 +115,62 @@ function buildParts() {
 
   for (let part = 0; part < MAX_PARTS; part++) {
     partButtons.push(addButton(partNumbers, part + 1, `Go to part ${part + 1}`, () => {
-      following = false;
-      showPart(part, "smooth");
+      choosePart(part);
     }));
   }
   addPartButton = addButton(picker, "+", "Add a part", () => {
     changeParts(parts + 1);
-    following = false;
-    showPart(parts - 1, "smooth");
+    choosePart(parts - 1);
   });
   removePartButton = addButton(picker, "\u2212", "Remove the last part", () => changeParts(parts - 1));
+  copyPartButton = addButton(picker, "Copy", "Copy", () => copyPart(currentPart()));
+  copyPartButton.className = "copy-part";
   changeParts(1);
+}
+
+// Goes to a part, and stays there even if the song is playing.
+function choosePart(part) {
+  chosenPart = part;
+  following = false;
+  gliding = !isPartVisible(part);
+  showPart(part, "smooth");
+  markVisibleParts();
+}
+
+// The part you're working on: the last one you tapped, or if you can't see that
+// one any more, the first one you can see.
+function currentPart() {
+  if (chosenPart < parts && (gliding || isPartVisible(chosenPart))) return chosenPart;
+  for (let part = 0; part < parts; part++) {
+    if (isPartVisible(part)) return part;
+  }
+  return Math.min(chosenPart, parts - 1);
+}
+
+function labelCopyButton() {
+  const number = currentPart() + 1;
+  copyPartButton.textContent = `Copy ${number}`;
+  copyPartButton.setAttribute("aria-label", `Copy part ${number} to the end of the song`);
+}
+
+// Adds a new part at the end with the same notes as another part.
+function copyPart(part) {
+  if (parts === MAX_PARTS) return;
+  const from = part * PART_COLUMNS;
+  const to = columns;
+  song.forEach((lengths, row) => {
+    // A note just before the new part must stop where the new part starts.
+    const before = findNote(row, to - 1);
+    if (before >= 0) lengths[before] = Math.min(lengths[before], to - before);
+
+    for (let i = 0; i < PART_COLUMNS; i++) {
+      // Notes stop at the end of the copy, even if they used to go further.
+      lengths[to + i] = Math.min(lengths[from + i], PART_COLUMNS - i);
+      noteSounds[row][to + i] = noteSounds[row][from + i];
+    }
+  });
+  changeParts(parts + 1);
+  choosePart(parts - 1);
 }
 
 // Sets how many parts the song has, and redraws the chart to match.
@@ -137,6 +185,7 @@ function changeParts(count) {
   });
   partButtons.forEach((button, part) => { button.hidden = part >= parts; });
   addPartButton.disabled = parts === MAX_PARTS;
+  copyPartButton.disabled = parts === MAX_PARTS;
   removePartButton.disabled = parts === 1;
   markVisibleParts();
 }
@@ -155,15 +204,18 @@ function showPart(part, behavior) {
 
 // Lights up the number of every part you can see.
 function markVisibleParts() {
+  if (isPartVisible(chosenPart)) gliding = false;
   partButtons.forEach((button, part) => {
     button.setAttribute("aria-pressed", String(part < parts && isPartVisible(part)));
   });
 
-  // Slide the strip of numbers so the first lit one is in the middle.
-  const first = partButtons.findIndex((button) => button.getAttribute("aria-pressed") === "true");
-  if (first < 0 || first === shownPart) return;
-  shownPart = first;
-  const button = partButtons[first];
+  labelCopyButton();
+
+  // Slide the strip of numbers so the part you're working on is in the middle.
+  const current = currentPart();
+  if (current === shownPart) return;
+  shownPart = current;
+  const button = partButtons[current];
   partNumbers.scrollLeft = button.offsetLeft - (partNumbers.clientWidth - button.offsetWidth) / 2;
 }
 
@@ -206,6 +258,8 @@ async function tapSquare(row, column) {
     noteSounds[row][column] = instrument;
   }
   drawRow(row);
+  chosenPart = Math.floor(column / PART_COLUMNS);
+  labelCopyButton();
 
   await wakeAudio();
   // Let people hear the note they picked, unless the song is already playing.
@@ -291,6 +345,7 @@ function showPlaying() {
 async function play() {
   playing = true;
   following = true;
+  gliding = false;
   showPlaying();
   await wakeAudio();
   // Stop may have been tapped, or Play tapped again, while sound was waking up.
@@ -348,7 +403,10 @@ document.addEventListener("visibilitychange", () => {
 // Once someone touches the chart, stop moving it so they can work on that part.
 // Pressing Play again makes it follow the line again.
 ["pointerdown", "wheel"].forEach((action) => {
-  chartWindow.addEventListener(action, () => { following = false; }, { passive: true });
+  chartWindow.addEventListener(action, () => {
+    following = false;
+    gliding = false;
+  }, { passive: true });
 });
 chartWindow.addEventListener("scroll", markVisibleParts);
 window.addEventListener("resize", markVisibleParts);

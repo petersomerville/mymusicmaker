@@ -2,7 +2,7 @@
 
 Make your own music on a phone or a laptop. Tap squares on the chart to add notes, press Play, and a line sweeps across and plays them in a loop. Higher rows play higher notes.
 
-Songs start with 8 squares. Press + to add more parts, up to 128 squares, and swipe or tap a part number to move between them.
+Songs start with 8 squares. Press + to add more parts, up to 128 squares, and swipe or tap a part number to move between them. Copy adds a copy of the part you are working on to the end of the song.
 
 Tap Songs to name your tune, save it, and open it again later. Songs are saved only on the phone or computer you made them on.
 
