@@ -3,8 +3,8 @@
 // How many squares go across each part of the song.
 const PART_COLUMNS = 8;
 
-// The most parts a song can have. 4 parts of 8 makes 32 squares.
-const MAX_PARTS = 4;
+// The most parts a song can have. 16 parts of 8 makes 128 squares.
+const MAX_PARTS = 16;
 
 // The speed slider, in beats per minute. The line crosses 2 squares each beat.
 const SPEED = { slowest: 60, fastest: 200, normal: 120 };

@@ -59,7 +59,7 @@ function unpackSong(saved) {
   for (const [noteName, column, length, noteSound] of Array.isArray(saved.notes) ? saved.notes : []) {
     const row = NOTES.findIndex((note) => note.name === noteName);
     if (row >= 0 && column >= 0 && column < MAX_COLUMNS && length > 0) {
-      song[row][column] = length;
+      song[row][column] = Math.min(length, LONGEST);
       // Older songs had one instrument for every note, saved in "sound".
       noteSounds[row][column] = findSound(noteSound || saved.sound).sound;
     }

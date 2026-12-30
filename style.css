@@ -115,7 +115,9 @@ button {
   top: 0;
   bottom: 0;
   width: 4px;
+  left: 0;
   margin-left: -2px;
+  will-change: transform;
   border-radius: 2px;
   background: #fff;
   box-shadow: 0 0 12px #fff;
@@ -123,7 +125,7 @@ button {
   pointer-events: none;
 }
 
-.pickers { display: grid; gap: 8px; width: min(100%, 370px); }
+.pickers { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; width: min(100%, 370px); }
 
 .picker { display: flex; align-items: center; gap: 6px; }
 
@@ -140,6 +142,20 @@ button {
 }
 
 #parts { gap: 4px; }
+/* The numbers slide sideways when there are too many to fit. */
+#part-numbers {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  border-radius: 22px;
+}
+#part-numbers::-webkit-scrollbar { display: none; }
+#part-numbers button { flex: 1 0 40px; }
+#parts > button { flex: 0 0 44px; }
 #parts button { font-weight: 700; }
 #parts button[aria-pressed="true"] { background: #b07cff; color: #12101f; }
 #parts button.now-playing { box-shadow: inset 0 0 0 3px #fff; }

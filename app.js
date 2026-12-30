@@ -21,8 +21,11 @@ const song = NOTES.map(() => Array(MAX_COLUMNS).fill(0));
 const noteSounds = NOTES.map(() => Array(MAX_COLUMNS).fill(SOUNDS[0].sound));
 
 let parts = 1;
+const LONGEST = Math.max(...LENGTHS.map((length) => length.squares));
 let columns = PART_COLUMNS; // how many columns the song has right now
 const partButtons = [];
+const partNumbers = document.createElement("div"); // the strip of part numbers
+let shownPart = -1;     // the number the strip last moved to
 let addPartButton;
 let removePartButton;
 
@@ -44,11 +47,12 @@ let nextTick = 0;      // the next half column to send to the speaker (keeps cou
 let shownStep = -1;    // the last column that lit up
 let songVolume = null; // lets Stop silence the whole song at once
 let timer = null;
+let hitSquares = [];   // the squares that are lit up right now
 let following = true;  // whether the chart moves along with the line
 
 // Finds the column where the note covering this square starts, or -1 if empty.
 function findNote(row, column) {
-  for (let start = column; start >= 0; start--) {
+  for (let start = column; start >= 0 && start > column - LONGEST; start--) {
     if (song[row][start] > 0) return start + song[row][start] > column ? start : -1;
   }
   return -1;
@@ -94,28 +98,30 @@ function buildChart() {
 // Adds the numbered part buttons, then the buttons to add or remove a part.
 function buildParts() {
   const picker = document.getElementById("parts");
-  const addButton = (text, label, onTap) => {
+  partNumbers.id = "part-numbers";
+  picker.append(partNumbers);
+  const addButton = (place, text, label, onTap) => {
     const button = document.createElement("button");
     button.type = "button";
     button.textContent = text;
     button.setAttribute("aria-label", label);
     button.addEventListener("click", onTap);
-    picker.append(button);
+    place.append(button);
     return button;
   };
 
   for (let part = 0; part < MAX_PARTS; part++) {
-    partButtons.push(addButton(part + 1, `Go to part ${part + 1}`, () => {
+    partButtons.push(addButton(partNumbers, part + 1, `Go to part ${part + 1}`, () => {
       following = false;
       showPart(part, "smooth");
     }));
   }
-  addPartButton = addButton("+", "Add a part", () => {
+  addPartButton = addButton(picker, "+", "Add a part", () => {
     changeParts(parts + 1);
     following = false;
     showPart(parts - 1, "smooth");
   });
-  removePartButton = addButton("\u2212", "Remove the last part", () => changeParts(parts - 1));
+  removePartButton = addButton(picker, "\u2212", "Remove the last part", () => changeParts(parts - 1));
   changeParts(1);
 }
 
@@ -152,6 +158,13 @@ function markVisibleParts() {
   partButtons.forEach((button, part) => {
     button.setAttribute("aria-pressed", String(part < parts && isPartVisible(part)));
   });
+
+  // Slide the strip of numbers so the first lit one is in the middle.
+  const first = partButtons.findIndex((button) => button.getAttribute("aria-pressed") === "true");
+  if (first < 0 || first === shownPart) return;
+  shownPart = first;
+  const button = partButtons[first];
+  partNumbers.scrollLeft = button.offsetLeft - (partNumbers.clientWidth - button.offsetWidth) / 2;
 }
 
 // Adds a row of choices where one is always picked.
@@ -241,7 +254,8 @@ function changeSpeed(newSpeed) {
 function moveLine() {
   if (!playing) return;
   const steps = Math.max(0, (audio.currentTime - startTime) / secondsPerColumn);
-  line.style.left = `${((steps % columns) / columns) * 100}%`;
+  // Sliding it with "transform" is less work for the phone than changing "left".
+  line.style.transform = `translateX(${((steps % columns) / columns) * chart.clientWidth}px)`;
 
   const step = Math.floor(steps);
   if (step !== shownStep) {
@@ -254,12 +268,14 @@ function moveLine() {
     });
 
     // Light up every square of the notes the line is touching.
-    squares.forEach((rowSquares, row) => {
-      const touching = findNote(row, step % columns);
-      rowSquares.forEach((square, column) => {
-        square.classList.toggle("hit", touching >= 0 && findNote(row, column) === touching);
-      });
+    const touching = squares.flatMap((rowSquares, row) => {
+      const start = findNote(row, step % columns);
+      return start < 0 ? [] : rowSquares.slice(start, start + song[row][start]);
     });
+    hitSquares.filter((square) => !touching.includes(square))
+      .forEach((square) => square.classList.remove("hit"));
+    touching.forEach((square) => square.classList.add("hit"));
+    hitSquares = touching;
   }
   requestAnimationFrame(moveLine);
 }
@@ -298,7 +314,8 @@ function stop() {
   clearInterval(timer);
   timer = null;
   line.hidden = true;
-  squares.flat().forEach((square) => square.classList.remove("hit"));
+  hitSquares.forEach((square) => square.classList.remove("hit"));
+  hitSquares = [];
   partButtons.forEach((button) => button.classList.remove("now-playing"));
   if (songVolume) {
     songVolume.gain.setTargetAtTime(0, audio.currentTime, 0.02);
