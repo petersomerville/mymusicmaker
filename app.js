@@ -262,6 +262,7 @@ async function tapSquare(row, column) {
   labelCopyButton();
 
   await wakeAudio();
+  await soundReady(noteSounds[row][column]);
   // Let people hear the note they picked, unless the song is already playing.
   if (length && !playing) {
     playNote(NOTES[row].pitch, audio.currentTime, length * secondsPerColumn, speaker, instrument);
@@ -348,6 +349,9 @@ async function play() {
   gliding = false;
   showPlaying();
   await wakeAudio();
+  if (noteSounds.some((row, r) => row.some((sound, c) => song[r][c] && sound === "violin"))) {
+    await soundReady("violin");
+  }
   // Stop may have been tapped, or Play tapped again, while sound was waking up.
   if (!playing || timer) return;
 

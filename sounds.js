@@ -1,4 +1,5 @@
-// Makes the sounds. The browser creates them, so there are no sound files.
+// Makes the sounds. The browser creates them all with math, except the violin,
+// which uses recordings of a real one.
 
 let audio = null;
 let speaker = null;
@@ -86,47 +87,111 @@ const INSTRUMENTS = {
     lips.stop(end + 0.1);
   },
 
-  // A bow makes a buzzy sound that swells up, then wobbles a little (vibrato).
+  // A real violin, recorded one note at a time.
   violin(pitch, time, seconds, output) {
+    if (!violinNotes.length) {
+      mathViolin(pitch, time, seconds, output);
+      return;
+    }
+    // Start from the closest recording, and speed it up or slow it down a
+    // little to reach the note we want.
+    const distance = (note) => Math.abs(Math.log2(pitch / note.pitch));
+    const closest = violinNotes.reduce((best, note) => (distance(note) < distance(best) ? note : best));
+
     const end = time + seconds;
     const volume = audio.createGain();
-    volume.gain.setValueAtTime(0, time);
-    volume.gain.linearRampToValueAtTime(0.17, time + 0.07);
-    volume.gain.setValueAtTime(0.17, end - 0.02);
-    volume.gain.linearRampToValueAtTime(0, end + 0.12);
+    volume.gain.setValueAtTime(VIOLIN_LOUDNESS, time);
+    volume.gain.setValueAtTime(VIOLIN_LOUDNESS, end);
+    volume.gain.linearRampToValueAtTime(0, end + 0.15);
     volume.connect(output);
 
-    // The wooden body softens the buzz and makes some pitches ring out.
-    const soften = audio.createBiquadFilter();
-    soften.type = "lowpass";
-    soften.frequency.value = 3200;
-    soften.connect(volume);
-    const body = audio.createBiquadFilter();
-    body.type = "peaking";
-    body.frequency.value = 1000;
-    body.gain.value = 5;
-    body.connect(soften);
-
-    const bow = audio.createOscillator();
-    bow.type = "sawtooth";
-    bow.frequency.value = pitch;
-    bow.connect(body);
-
-    const wobble = audio.createOscillator();
-    wobble.frequency.value = 5.5;
-    const wobbleSize = audio.createGain();
-    wobbleSize.gain.setValueAtTime(0, time);
-    wobbleSize.gain.setValueAtTime(0, time + 0.15);
-    wobbleSize.gain.linearRampToValueAtTime(pitch * 0.007, time + 0.4);
-    wobble.connect(wobbleSize);
-    wobbleSize.connect(bow.frequency);
-
-    [bow, wobble].forEach((part) => {
-      part.start(time);
-      part.stop(end + 0.15);
-    });
+    const player = audio.createBufferSource();
+    player.buffer = closest.sound;
+    player.playbackRate.value = pitch / closest.pitch;
+    player.connect(volume);
+    player.start(time, closest.skip);
+    player.stop(end + 0.15);
   },
 };
+
+// The real violin. Each file is one note, held for almost 3 seconds.
+const VIOLIN_FILES = [
+  { file: "recordings/violin-C4.mp3", pitch: 261.63 },
+  { file: "recordings/violin-E4.mp3", pitch: 329.63 },
+  { file: "recordings/violin-G4.mp3", pitch: 392.0 },
+  { file: "recordings/violin-A4.mp3", pitch: 440.0 },
+  { file: "recordings/violin-C5.mp3", pitch: 523.25 },
+];
+const VIOLIN_LOUDNESS = 1.2;
+let violinNotes = []; // empty until the recordings have loaded
+let violinLoading = null;
+
+async function loadViolin() {
+  // This kind of audio works before the first tap, so we can load early.
+  const reader = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, 1, 44100);
+  violinNotes = await Promise.all(VIOLIN_FILES.map(async ({ file, pitch }) => {
+    const answer = await fetch(file);
+    if (!answer.ok) throw new Error(`Could not load ${file}`);
+    const sound = await reader.decodeAudioData(await answer.arrayBuffer());
+    // Some browsers leave a tiny silence at the start. Skip it, so the
+    // violin isn't late.
+    const start = sound.getChannelData(0).findIndex((value) => Math.abs(value) > 0.01);
+    return { pitch, sound, skip: Math.max(0, start) / sound.sampleRate };
+  }));
+}
+
+// Waits for an instrument to load, but never for long.
+function soundReady(instrument) {
+  if (instrument !== "violin" || violinNotes.length) return Promise.resolve();
+  if (!violinLoading) {
+    // If it doesn't work, forget about it so the next tap tries again.
+    violinLoading = loadViolin().catch(() => { violinLoading = null; });
+  }
+  return Promise.race([violinLoading, new Promise((done) => setTimeout(done, 2000))]);
+}
+soundReady("violin");
+
+// The spare violin, made with math, for when the recordings can't load.
+// A bow makes a buzzy sound that swells in, with a gentle wobble.
+function mathViolin(pitch, time, seconds, output) {
+  const end = time + seconds;
+  const volume = audio.createGain();
+  volume.gain.setValueAtTime(0, time);
+  volume.gain.linearRampToValueAtTime(0.17, time + 0.07);
+  volume.gain.setValueAtTime(0.17, end - 0.02);
+  volume.gain.linearRampToValueAtTime(0, end + 0.12);
+  volume.connect(output);
+
+  // The wooden body softens the buzz and makes some pitches ring out.
+  const soften = audio.createBiquadFilter();
+  soften.type = "lowpass";
+  soften.frequency.value = 3200;
+  soften.connect(volume);
+  const body = audio.createBiquadFilter();
+  body.type = "peaking";
+  body.frequency.value = 1000;
+  body.gain.value = 5;
+  body.connect(soften);
+
+  const bow = audio.createOscillator();
+  bow.type = "sawtooth";
+  bow.frequency.value = pitch;
+  bow.connect(body);
+
+  const wobble = audio.createOscillator();
+  wobble.frequency.value = 5.5;
+  const wobbleSize = audio.createGain();
+  wobbleSize.gain.setValueAtTime(0, time);
+  wobbleSize.gain.setValueAtTime(0, time + 0.15);
+  wobbleSize.gain.linearRampToValueAtTime(pitch * 0.007, time + 0.4);
+  wobble.connect(wobbleSize);
+  wobbleSize.connect(bow.frequency);
+
+  [bow, wobble].forEach((part) => {
+    part.start(time);
+    part.stop(end + 0.15);
+  });
+}
 
 // These notes are worked out once with math, then kept and reused.
 // "octaves" is how far below the chart's note the instrument plays.

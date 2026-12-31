@@ -33,6 +33,7 @@ function useSongSounds(choice, soundsInSong) {
 async function pickSound(choice) {
   useSound(choice);
   await wakeAudio();
+  await soundReady(choice.sound);
   // Play one note so people can hear what they picked.
   if (!playing || soundBox.open) {
     playNote(NOTES[3].pitch, audio.currentTime, 0.5, speaker, choice.sound);

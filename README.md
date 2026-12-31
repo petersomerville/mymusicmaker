@@ -18,6 +18,7 @@ Plain HTML, CSS and JavaScript, with no build step. Open `index.html` in a brows
 
 - `settings.js`: the notes, colors, speed, number of parts, instruments, note lengths and drum beats. **Start here to change the app.**
 - `sounds.js`: makes the instruments and drums
+- `recordings/`: five notes from a real violin
 - `app.js`: the chart, the buttons and the moving line
 - `sound-screen.js`: picking a sound, and the screen with all of them
 - `beat.js`: the beat maker
@@ -28,3 +29,7 @@ Plain HTML, CSS and JavaScript, with no build step. Open `index.html` in a brows
 ## Ideas for later
 
 1. Share a song with a link
+
+## Credits
+
+The violin recordings are from [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE) by Versilian Studios, recorded by Sam Gossner and Simon Dalzell. They are free for anyone to use ([CC0](https://creativecommons.org/publicdomain/zero/1.0/)). We trimmed and tuned them.
