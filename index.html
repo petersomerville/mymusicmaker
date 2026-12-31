@@ -62,6 +62,17 @@
     <ul id="song-list"></ul>
   </dialog>
 
+  <!-- Opens when you tap More. sound-screen.js fills in the cards. -->
+  <dialog id="sound-box" class="box" aria-labelledby="sound-title">
+    <div class="box-top">
+      <h2 id="sound-title">Sounds</h2>
+      <button id="sound-close" type="button">Done</button>
+    </div>
+    <p>Tap a sound to hear it. Your next notes will use the one you pick.</p>
+    <h3>Instruments</h3>
+    <div id="sound-cards"></div>
+  </dialog>
+
   <!-- Opens when you tap Mine. beat.js fills in the squares. -->
   <dialog id="beat-box" class="box" aria-labelledby="beat-title">
     <div class="box-top">
@@ -79,6 +90,7 @@
   <script src="settings.js"></script>
   <script src="sounds.js"></script>
   <script src="app.js"></script>
+  <script src="sound-screen.js"></script>
   <script src="beat.js"></script>
   <script src="songs.js"></script>
 </body>

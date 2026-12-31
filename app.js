@@ -351,6 +351,11 @@ async function play() {
   // Stop may have been tapped, or Play tapped again, while sound was waking up.
   if (!playing || timer) return;
 
+  // Get every note ready before the line starts moving.
+  song.forEach((lengths, row) => lengths.forEach((length, column) => {
+    if (length && column < columns) prepareNote(noteSounds[row][column], NOTES[row].pitch);
+  }));
+
   songVolume = audio.createGain();
   songVolume.connect(speaker);
   startTime = audio.currentTime + 0.05;
@@ -413,12 +418,6 @@ window.addEventListener("resize", markVisibleParts);
 
 buildChart();
 buildParts();
-const showSound = buildPicker("sounds", SOUNDS, async (choice) => {
-  instrument = choice.sound;
-  await wakeAudio();
-  // Play one note so people can hear what they picked.
-  if (!playing) playNote(NOTES[3].pitch, audio.currentTime, 0.5, speaker, instrument);
-});
 buildPicker("lengths", LENGTHS, (length) => {
   noteLength = length.squares;
 });

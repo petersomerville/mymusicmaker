@@ -65,9 +65,8 @@ function unpackSong(saved) {
     }
   }
 
-  const sound = findSound(saved.sound);
-  instrument = sound.sound;
-  showSound(sound);
+  const soundsInSong = packSong("").notes.map((note) => findSound(note[3]));
+  useSongSounds(findSound(saved.sound), soundsInSong);
   loadMyBeat(saved.myBeat);
   beat = ALL_BEATS.find((choice) => choice.name === saved.beat) || BEATS[0];
   showBeat(beat);

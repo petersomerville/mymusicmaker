@@ -47,13 +47,43 @@ const INSTRUMENTS = {
     tone.stop(end + 0.15);
   },
 
-  piano(pitch, time, seconds, output) {
-    playRecording("piano", drawPiano, pitch, 0.42, time, seconds, 0.25, output);
-  },
+  piano: playRecorded("piano"),
+  guitar: playRecorded("guitar"),
+  bass: playRecorded("bass"),
+  marimba: playRecorded("marimba"),
 
-  // Guitars are lower than pianos, so this plays 8 notes (an octave) down.
-  guitar(pitch, time, seconds, output) {
-    playRecording("guitar", drawGuitar, pitch / 2, 0.5, time, seconds, 0.3, output);
+  // Buzzing lips make a bright sound that opens up as the note gets going.
+  trumpet(pitch, time, seconds, output) {
+    const end = time + seconds;
+    const volume = audio.createGain();
+    volume.gain.setValueAtTime(0, time);
+    volume.gain.linearRampToValueAtTime(0.2, time + 0.04);
+    volume.gain.linearRampToValueAtTime(0.15, time + 0.14);
+    volume.gain.setValueAtTime(0.15, end - 0.02);
+    volume.gain.linearRampToValueAtTime(0, end + 0.07);
+    volume.connect(output);
+
+    // Starts dull, then lets more of the bright, buzzy part through.
+    const brightness = audio.createBiquadFilter();
+    brightness.type = "lowpass";
+    brightness.Q.value = 1.5;
+    brightness.frequency.setValueAtTime(pitch * 1.5, time);
+    brightness.frequency.linearRampToValueAtTime(pitch * 7, time + 0.06);
+    brightness.frequency.linearRampToValueAtTime(pitch * 5, time + 0.2);
+    brightness.connect(volume);
+    const bell = audio.createBiquadFilter();
+    bell.type = "peaking";
+    bell.frequency.value = 1300;
+    bell.gain.value = 7;
+    bell.connect(brightness);
+
+    const lips = audio.createOscillator();
+    lips.type = "sawtooth";
+    lips.frequency.setValueAtTime(pitch * 0.97, time); // slides up into the note
+    lips.frequency.linearRampToValueAtTime(pitch, time + 0.05);
+    lips.connect(bell);
+    lips.start(time);
+    lips.stop(end + 0.1);
   },
 
   // A bow makes a buzzy sound that swells up, then wobbles a little (vibrato).
@@ -98,45 +128,102 @@ const INSTRUMENTS = {
   },
 };
 
-// Piano and guitar notes are worked out once with math, then kept and reused.
+// These notes are worked out once with math, then kept and reused.
+// "octaves" is how far below the chart's note the instrument plays.
+const RECORDED = {
+  piano:   { draw: drawPiano,   octaves: 0, loudness: 0.42, fade: 0.25 },
+  guitar:  { draw: drawGuitar,  octaves: 1, loudness: 0.5,  fade: 0.3 },
+  bass:    { draw: drawBass,    octaves: 2, loudness: 0.4,  fade: 0.12 },
+  marimba: { draw: drawMarimba, octaves: 0, loudness: 0.5,  fade: 0.4 },
+};
+
 const recordings = {};
-function playRecording(name, draw, pitch, loudness, time, seconds, fade, output) {
+function getRecording(name, pitch) {
   const key = `${name} ${pitch}`;
   if (!recordings[key]) {
+    const { draw, octaves } = RECORDED[name];
     const rate = audio.sampleRate;
-    const wave = draw(pitch, rate, Math.ceil(rate * 2.5));
+    const wave = draw(pitch / 2 ** octaves, rate, Math.ceil(rate * 2.5));
     // Make every note equally loud.
     const loudest = wave.reduce((most, value) => Math.max(most, Math.abs(value)), 0);
     recordings[key] = audio.createBuffer(1, wave.length, rate);
     recordings[key].copyToChannel(wave.map((value) => value / loudest), 0);
   }
-  const volume = audio.createGain();
-  volume.gain.setValueAtTime(loudness, time);
-  volume.gain.setValueAtTime(loudness, time + seconds);
-  volume.gain.linearRampToValueAtTime(0, time + seconds + fade);
-  volume.connect(output);
-
-  const player = audio.createBufferSource();
-  player.buffer = recordings[key];
-  player.connect(volume);
-  player.start(time);
-  player.stop(time + seconds + fade);
+  return recordings[key];
 }
 
-// A piano note is many pure tones stacked up. The higher ones fade sooner.
+// Gets a note ready ahead of time, so the song doesn't have to wait for it.
+function prepareNote(name, pitch) {
+  if (RECORDED[name]) getRecording(name, pitch);
+}
+
+function playRecorded(name) {
+  return (pitch, time, seconds, output) => {
+    const { loudness, fade } = RECORDED[name];
+    const volume = audio.createGain();
+    volume.gain.setValueAtTime(loudness, time);
+    volume.gain.setValueAtTime(loudness, time + seconds);
+    volume.gain.linearRampToValueAtTime(0, time + seconds + fade);
+    volume.connect(output);
+
+    const player = audio.createBufferSource();
+    player.buffer = getRecording(name, pitch);
+    player.connect(volume);
+    player.start(time);
+    player.stop(time + seconds + fade);
+  };
+}
+
+// Adds one pure tone that starts loud and fades away.
+function addTone(wave, rate, pitch, loudness, fadeSpeed) {
+  // Stop once it's too quiet to hear.
+  const size = Math.min(wave.length, Math.ceil((rate * 9) / fadeSpeed));
+  // A shortcut: each point of a fading wave can be worked out from the two
+  // before it, which is much faster than using Math.sin every time.
+  const turn = (2 * Math.PI * pitch) / rate;
+  const fade = Math.exp(-fadeSpeed / rate);
+  const a = 2 * fade * Math.cos(turn);
+  const b = fade * fade;
+  let last = 0;
+  let now = loudness * fade * Math.sin(turn);
+  const attack = rate * 0.003; // a tiny ramp, so it doesn't start with a click
+  for (let i = 1; i < size; i++) {
+    wave[i] += i < attack ? now * (i / attack) : now;
+    const next = a * now - b * last;
+    last = now;
+    now = next;
+  }
+}
+
+// A thick string. The higher tones matter, because phone speakers are too
+// small to play the lowest ones.
+function drawBass(pitch, rate, size) {
+  const wave = new Float32Array(size);
+  [1, 0.8, 0.6, 0.45, 0.32, 0.22, 0.15, 0.1].forEach((loudness, index) => {
+    addTone(wave, rate, pitch * (index + 1), loudness, 1.2 + index * 0.9);
+  });
+  return wave;
+}
+
+// A soft mallet on a wooden bar: one clear tone and two short, high "tok"s.
+function drawMarimba(pitch, rate, size) {
+  const wave = new Float32Array(size);
+  addTone(wave, rate, pitch, 1, 5);
+  addTone(wave, rate, pitch * 4, 0.35, 18);
+  addTone(wave, rate, pitch * 10, 0.12, 50);
+  return wave;
+}
+
+// A piano note is many pure tones stacked up. Each one fades quickly at first
+// and then slowly, and the higher ones fade sooner.
 function drawPiano(pitch, rate, size) {
   const wave = new Float32Array(size);
-  const loudness = [1, 0.5, 0.28, 0.16, 0.1, 0.06, 0.03];
-  loudness.forEach((loud, index) => {
+  [1, 0.5, 0.28, 0.16, 0.1, 0.06, 0.03].forEach((loudness, index) => {
     const number = index + 1;
     // Real piano strings are stiff, which makes the higher tones a bit sharp.
     const tone = pitch * number * Math.sqrt(1 + 0.0004 * number * number);
-    for (let i = 0; i < size; i++) {
-      const t = i / rate;
-      const attack = Math.min(1, t / 0.004);
-      const fade = 0.6 * Math.exp(-t * 6 * number ** 0.7) + 0.4 * Math.exp(-t * 1.3 * number);
-      wave[i] += loud * attack * fade * Math.sin(2 * Math.PI * tone * t);
-    }
+    addTone(wave, rate, tone, loudness * 0.6, 6 * number ** 0.7);
+    addTone(wave, rate, tone, loudness * 0.4, 1.3 * number);
   });
   return wave;
 }

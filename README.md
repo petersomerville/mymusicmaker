@@ -6,7 +6,7 @@ Songs start with 8 squares. Press + to add more parts, up to 128 squares, and sw
 
 Tap Songs to name your tune, save it, and open it again later. Songs are saved only on the phone or computer you made them on.
 
-Pick a sound (synth, piano, guitar or violin) before you add a note. Each note keeps its own instrument, so you can mix them in one song.
+Pick a sound before you add a note, and tap More to see them all: synth, piano, guitar, violin, trumpet, bass and marimba. Each note keeps its own instrument, so you can mix them in one song.
 
 Pick Short, Medium or Long before you tap to choose how long a note lasts. Pick a drum beat to play along with your tune, or pick Mine to make your own. The Speed slider goes from slow (turtle) to fast (rabbit).
 
@@ -19,6 +19,7 @@ Plain HTML, CSS and JavaScript, with no build step. Open `index.html` in a brows
 - `settings.js`: the notes, colors, speed, number of parts, instruments, note lengths and drum beats. **Start here to change the app.**
 - `sounds.js`: makes the instruments and drums
 - `app.js`: the chart, the buttons and the moving line
+- `sound-screen.js`: picking a sound, and the screen with all of them
 - `beat.js`: the beat maker
 - `songs.js`: saves songs and opens them again
 - `index.html` and `style.css`: the page and how it looks

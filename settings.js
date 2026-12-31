@@ -23,6 +23,9 @@ const SOUNDS = [
   { name: "Piano", sound: "piano", icon: "🎹" },
   { name: "Guitar", sound: "guitar", icon: "🎸" },
   { name: "Violin", sound: "violin", icon: "🎻" },
+  { name: "Trumpet", sound: "trumpet", icon: "🎺" },
+  { name: "Bass", sound: "bass", icon: "🔊" },
+  { name: "Marimba", sound: "marimba", icon: "🪵" },
 ];
 
 // One row for each note, from the top of the chart to the bottom.
