@@ -1,5 +1,5 @@
 // Makes the sounds. The browser creates them all with math, except the violin,
-// which uses recordings of a real one.
+// which uses recordings of a real one, and the sounds you record yourself.
 
 let audio = null;
 let speaker = null;
@@ -20,6 +20,13 @@ function wakeAudio() {
     master.connect(audio.destination);
   }
   return audio.state === "running" ? Promise.resolve() : audio.resume();
+}
+
+// Throws the sound system away. The next tap makes a new one.
+function resetAudio() {
+  if (audio) audio.close().catch(() => {});
+  audio = null;
+  speaker = null;
 }
 
 // Plays one note at an exact time and holds it for "seconds".
@@ -124,7 +131,6 @@ const VIOLIN_FILES = [
 ];
 const VIOLIN_LOUDNESS = 1.2;
 let violinNotes = []; // empty until the recordings have loaded
-let violinLoading = null;
 
 async function loadViolin() {
   // This kind of audio works before the first tap, so we can load early.
@@ -140,14 +146,18 @@ async function loadViolin() {
   }));
 }
 
+// Some instruments have to load first. recorder.js adds your recordings here.
+const LOADERS = { violin: loadViolin };
+const loading = {};
+
 // Waits for an instrument to load, but never for long.
 function soundReady(instrument) {
-  if (instrument !== "violin" || violinNotes.length) return Promise.resolve();
-  if (!violinLoading) {
+  if (!LOADERS[instrument]) return Promise.resolve();
+  if (!loading[instrument]) {
     // If it doesn't work, forget about it so the next tap tries again.
-    violinLoading = loadViolin().catch(() => { violinLoading = null; });
+    loading[instrument] = LOADERS[instrument]().catch(() => { delete loading[instrument]; });
   }
-  return Promise.race([violinLoading, new Promise((done) => setTimeout(done, 2000))]);
+  return Promise.race([loading[instrument], new Promise((done) => setTimeout(done, 2000))]);
 }
 soundReady("violin");
 

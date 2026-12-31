@@ -349,9 +349,9 @@ async function play() {
   gliding = false;
   showPlaying();
   await wakeAudio();
-  if (noteSounds.some((row, r) => row.some((sound, c) => song[r][c] && sound === "violin"))) {
-    await soundReady("violin");
-  }
+  // Wait for the instruments that have to load.
+  const used = new Set(noteSounds.flatMap((row, r) => row.filter((_, c) => song[r][c] && c < columns)));
+  await Promise.all([...used].map(soundReady));
   // Stop may have been tapped, or Play tapped again, while sound was waking up.
   if (!playing || timer) return;
 

@@ -8,6 +8,8 @@ Tap Songs to name your tune, save it, and open it again later. Songs are saved o
 
 Pick a sound before you add a note, and tap More to see them all: synth, piano, guitar, violin, trumpet, bass and marimba. Each note keeps its own instrument, so you can mix them in one song.
 
+In the same place you can record your own sounds with the microphone, name them, and use them like any other instrument. Recordings stay on your phone or computer and are never uploaded.
+
 Pick Short, Medium or Long before you tap to choose how long a note lasts. Pick a drum beat to play along with your tune, or pick Mine to make your own. The Speed slider goes from slow (turtle) to fast (rabbit).
 
 Designed and built by an uncle and niece team.
@@ -21,6 +23,8 @@ Plain HTML, CSS and JavaScript, with no build step. Open `index.html` in a brows
 - `recordings/`: five notes from a real violin
 - `app.js`: the chart, the buttons and the moving line
 - `sound-screen.js`: picking a sound, and the screen with all of them
+- `recorder.js`: records your own sounds and keeps the list of them
+- `storage.js`: saves things on your phone or computer
 - `beat.js`: the beat maker
 - `songs.js`: saves songs and opens them again
 - `index.html` and `style.css`: the page and how it looks

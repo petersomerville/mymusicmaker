@@ -55,7 +55,7 @@
       <button id="song-close" type="button">Done</button>
     </div>
     <form id="song-form">
-      <input id="song-name" type="text" maxlength="30" placeholder="Name your song" aria-label="Song name" autocomplete="off">
+      <input id="song-name" class="name-field" type="text" maxlength="30" placeholder="Name your song" aria-label="Song name" autocomplete="off">
       <button id="song-save" type="submit">Save</button>
     </form>
     <p id="song-message" role="status"></p>
@@ -71,6 +71,35 @@
     <p>Tap a sound to hear it. Your next notes will use the one you pick.</p>
     <h3>Instruments</h3>
     <div id="sound-cards"></div>
+    <h3>My recordings</h3>
+    <button id="record-new" type="button">Record a sound</button>
+    <p id="sound-message" role="status"></p>
+    <ul id="recording-list"></ul>
+  </dialog>
+
+  <!-- Opens when you record a sound or change one. recorder.js runs it. -->
+  <dialog id="record-box" class="box" aria-labelledby="record-title">
+    <div class="box-top">
+      <h2 id="record-title">Record a sound</h2>
+      <button id="record-close" type="button">Cancel</button>
+    </div>
+    <div id="record-start">
+      <p>Sing, clap, bark or say something silly. You have <span id="record-seconds"></span> seconds! Your recordings stay on this phone or computer.</p>
+      <button id="record-button" type="button">Record</button>
+      <div id="record-bar" aria-hidden="true"></div>
+    </div>
+    <p id="record-message" role="status"></p>
+    <form id="record-form" hidden>
+      <div class="record-row">
+        <button id="record-listen" type="button">Listen</button>
+        <button id="record-again" type="button">Try again</button>
+        <button id="record-delete" type="button">Delete</button>
+      </div>
+      <input id="record-name" class="name-field" type="text" maxlength="20" placeholder="Name your sound" aria-label="Sound name" autocomplete="off">
+      <div id="record-pictures" role="group" aria-label="Picture"></div>
+      <label><input id="record-whole" type="checkbox"> Always play the whole sound, even for short notes</label>
+      <button id="record-save" type="submit">Save</button>
+    </form>
   </dialog>
 
   <!-- Opens when you tap Mine. beat.js fills in the squares. -->
@@ -88,9 +117,11 @@
   </dialog>
 
   <script src="settings.js"></script>
+  <script src="storage.js"></script>
   <script src="sounds.js"></script>
   <script src="app.js"></script>
   <script src="sound-screen.js"></script>
+  <script src="recorder.js"></script>
   <script src="beat.js"></script>
   <script src="songs.js"></script>
 </body>

@@ -28,6 +28,10 @@ const SOUNDS = [
   { name: "Marimba", sound: "marimba", icon: "🪵" },
 ];
 
+// The longest sound you can record, and the pictures you can give it.
+const RECORDING_SECONDS = 3;
+const RECORDING_PICTURES = ["🎤", "👄", "👏", "🐶", "🐱", "🦆", "🤖", "👻", "😂", "💥", "🔔", "🌟"];
+
 // One row for each note, from the top of the chart to the bottom.
 // "pitch" is how fast the sound vibrates each second. Bigger is higher.
 const NOTES = [

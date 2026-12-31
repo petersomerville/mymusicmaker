@@ -165,7 +165,9 @@ button {
 #sounds button[aria-pressed="true"] { background: #ffa62b; color: #12101f; font-weight: 700; }
 #lengths button[aria-pressed="true"] { background: #ffe14d; color: #12101f; font-weight: 700; }
 #beats button, #sounds button { flex: 1 1 auto; }
-#sounds #sound-more { background: #3d3660; font-weight: 700; }
+/* Recordings can have long names, so they may get cut short. */
+#sounds .recorded { flex: 1 1 64px; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+#sounds #sound-more { flex-shrink: 0; background: #3d3660; font-weight: 700; }
 #beats button[aria-pressed="true"] { background: #2ce6d0; color: #12101f; font-weight: 700; }
 
 #speed-row i { font-style: normal; font-size: 1.25rem; }
@@ -218,7 +220,7 @@ button {
   font-weight: 700;
 }
 #song-form { margin-top: 6px; }
-#song-name {
+.name-field {
   flex: 1;
   min-width: 0;
   min-height: 44px;
@@ -229,7 +231,7 @@ button {
   color: inherit;
   font: inherit; /* 16px or more stops iPhones zooming in */
 }
-#song-name::placeholder { color: #a49dc6; }
+.name-field::placeholder { color: #a49dc6; }
 .box #song-save { background: #6bf178; color: #12101f; }
 #song-message { min-height: 1.4em; margin: 10px 0; color: #ffe14d; }
 #song-list { margin: 0; padding: 0; list-style: none; }
@@ -314,6 +316,36 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; border-radi
 .sound-card i { font-style: normal; font-size: 2rem; line-height: 1.2; }
 .box .sound-card[aria-pressed="true"] { background: #ffa62b; color: #12101f; }
 
+#sound-box #sound-cards + h3 { margin-top: 20px; }
+#record-new { width: 100%; }
+.box #record-new, .box #record-button { background: #ff4d8d; color: #12101f; }
+#sound-box #sound-message, #record-message { margin: 10px 0; color: #ffe14d; }
+#sound-message:empty, #record-message:empty { display: none; }
+#recording-list { margin: 8px 0 0; padding: 0; list-style: none; }
+#recording-list li { display: flex; gap: 8px; padding: 4px 0; }
+.box .recording-pick { flex: 1; min-width: 0; background: #2b2645; text-align: left; overflow-wrap: anywhere; }
+.box .recording-pick[aria-pressed="true"] { background: #ffa62b; color: #12101f; }
+
+/* Recording a sound */
+#record-start p { margin: 4px 0 16px; color: #bcb6d9; }
+.box #record-button { display: block; width: 112px; height: 112px; margin: 0 auto; border-radius: 50%; font-size: 1.25rem; }
+.box #record-button.recording { background: #f5f3ff; }
+#record-button:disabled { opacity: 0.5; }
+#record-bar { height: 10px; margin-top: 16px; border-radius: 5px; background: #12101f; overflow: hidden; }
+#record-bar::before { content: ""; display: block; height: 100%; background: #ff4d8d; transform: scaleX(0); transform-origin: left; }
+#record-bar.recording::before { animation: fill var(--seconds) linear forwards; }
+@keyframes fill { to { transform: scaleX(1); } }
+#record-form { display: grid; gap: 12px; }
+.record-row { display: flex; gap: 8px; }
+.record-row button { flex: 1; }
+.box #record-listen { background: #2ce6d0; color: #12101f; }
+.box #record-save { background: #6bf178; color: #12101f; }
+#record-pictures { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+.box #record-pictures button { padding: 0; background: #2b2645; border-radius: 14px; font-size: 1.5rem; }
+.box #record-pictures button[aria-pressed="true"] { background: #ffa62b; }
+#record-form label { display: flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; }
+#record-whole { flex: none; width: 24px; height: 24px; margin: 0; accent-color: #ffa62b; }
+
 /* The beat maker */
 #beat-box p, #sound-box p { margin: 10px 0 14px; color: #bcb6d9; }
 
@@ -341,8 +373,11 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; border-radi
 .box #beat-play { background: #6bf178; color: #12101f; }
 .box #beat-play.playing { background: #ff4d8d; }
 
-/* Fit the beat maker on a phone turned sideways. */
+/* Fit the recorder and the beat maker on a phone turned sideways. */
 @media (orientation: landscape) and (max-height: 500px) {
+  #record-start p { margin-bottom: 8px; }
+  .box #record-button { width: 72px; height: 72px; font-size: 1rem; }
+  #record-bar { margin-top: 8px; }
   #beat-box { padding: 0 16px 10px; }
   #beat-box .box-top { padding: 10px 0 0; }
   #beat-box p { display: none; }

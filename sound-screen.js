@@ -30,13 +30,26 @@ function useSongSounds(choice, soundsInSong) {
   useSound(choice);
 }
 
+// Stops using a sound that was deleted.
+function forgetSound(choice) {
+  SOUNDS.splice(SOUNDS.indexOf(choice), 1);
+  lastUsed = lastUsed.filter((sound) => sound !== choice);
+  if (handySounds.includes(choice)) {
+    const spare = SOUNDS.find((sound) => !handySounds.includes(sound));
+    handySounds[handySounds.indexOf(choice)] = spare;
+    lastUsed = [...lastUsed.filter((sound) => sound !== spare), spare];
+  }
+  if (instrument === choice.sound) useSound(SOUNDS[0]);
+  drawSounds();
+}
+
 async function pickSound(choice) {
   useSound(choice);
   await wakeAudio();
   await soundReady(choice.sound);
   // Play one note so people can hear what they picked.
   if (!playing || soundBox.open) {
-    playNote(NOTES[3].pitch, audio.currentTime, 0.5, speaker, choice.sound);
+    playNote(NOTES[3].pitch, audio.currentTime, choice.recorded ? 1 : 0.5, speaker, choice.sound);
   }
 }
 
@@ -53,7 +66,10 @@ moreButton.type = "button";
 moreButton.id = "sound-more";
 moreButton.textContent = "More";
 moreButton.setAttribute("aria-label", "More sounds");
-moreButton.addEventListener("click", () => soundBox.showModal());
+moreButton.addEventListener("click", () => {
+  soundMessage.textContent = "";
+  soundBox.showModal();
+});
 soundRow.append(moreButton);
 
 const cards = SOUNDS.map((choice) => {
@@ -74,13 +90,13 @@ const cards = SOUNDS.map((choice) => {
 function drawSounds() {
   handyButtons.forEach((button, spot) => {
     button.textContent = handySounds[spot].name;
+    button.classList.toggle("recorded", Boolean(handySounds[spot].recorded));
     button.setAttribute("aria-pressed", String(handySounds[spot].sound === instrument));
   });
   cards.forEach((card, index) => {
     card.setAttribute("aria-pressed", String(SOUNDS[index].sound === instrument));
   });
+  drawRecordings();
 }
 
 document.getElementById("sound-close").addEventListener("click", () => soundBox.close());
-
-drawSounds();

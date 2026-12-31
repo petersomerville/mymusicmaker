@@ -11,24 +11,6 @@ const saveButton = document.getElementById("song-save");
 
 let openName = ""; // the name of the saved song on the chart, if there is one
 
-// The browser may be out of room or have saving turned off, so check for that.
-function readSaved(key, ifMissing) {
-  try {
-    return JSON.parse(localStorage.getItem(key)) ?? ifMissing;
-  } catch {
-    return ifMissing;
-  }
-}
-
-function writeSaved(key, value) {
-  try {
-    localStorage.setItem(key, JSON.stringify(value));
-    return true;
-  } catch {
-    return false;
-  }
-}
-
 function readSongs() {
   const songs = readSaved(SONGS_KEY, []);
   return Array.isArray(songs) ? songs.filter((saved) => saved && saved.name && Array.isArray(saved.notes)) : [];
@@ -82,7 +64,7 @@ function unpackSong(saved) {
 
 // Everything you can hear in a song, for checking if two songs are the same.
 function describeSong(saved) {
-  const notes = saved.notes.map(([note, column, length, sound]) => [note, column, length, sound || saved.sound]);
+  const notes = saved.notes.map(([note, column, length, sound]) => [note, column, length, findSound(sound || saved.sound).sound]);
   const drums = DRUM_ROWS.map(({ drum }) => {
     const pattern = saved.beat === myBeat.name && saved.myBeat?.[drum];
     return pattern && pattern.includes("x") ? pattern : "";
@@ -105,7 +87,7 @@ function stopAsking() {
   asking = null;
 }
 
-function askFirst(button, question, message) {
+function askFirst(button, question, message, place = songMessage) {
   if (asking && asking.button === button) {
     stopAsking();
     return true;
@@ -113,7 +95,7 @@ function askFirst(button, question, message) {
   stopAsking();
   asking = { button, text: button.textContent };
   button.textContent = question;
-  songMessage.textContent = message;
+  place.textContent = message;
   return false;
 }
 
@@ -188,7 +170,7 @@ document.getElementById("song-form").addEventListener("submit", (event) => {
     return;
   }
   openName = name;
-  writeSaved(DRAFT_KEY, packSong(openName));
+  saveDraft();
   songName.blur(); // puts the phone's keyboard away
   songMessage.textContent = `Saved "${name}"!`;
   drawSongList();
@@ -198,8 +180,12 @@ document.getElementById("song-form").addEventListener("submit", (event) => {
 clearButton.addEventListener("click", () => { openName = ""; });
 
 // Remember the chart after every tap, so a refresh doesn't lose it.
+function saveDraft() {
+  writeSaved(DRAFT_KEY, packSong(openName));
+}
+
 ["click", "change"].forEach((action) => {
-  document.addEventListener(action, () => writeSaved(DRAFT_KEY, packSong(openName)));
+  document.addEventListener(action, saveDraft);
 });
 
 const draft = readSaved(DRAFT_KEY, null);
